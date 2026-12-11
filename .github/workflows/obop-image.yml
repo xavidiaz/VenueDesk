@@ -1,0 +1,66 @@
+# The OBOP backend for the VenueDesk demo at venuedesk.lab.xavidiaz.com.
+# SpaceCorps/obop publishes linux/amd64 only and the demo runs on an arm64
+# Raspberry Pi, so this builds the same Dockerfile from SpaceCorps/obop main
+# on a native arm64 runner and pushes ghcr.io/xavidiaz/obop. The Pi pulls
+# :latest by itself. Daily, and skipped when that commit is already built.
+name: OBOP image (arm64)
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: obop-image
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    env:
+      IMAGE: ghcr.io/xavidiaz/obop
+    steps:
+      - name: Newest OBOP commit
+        id: src
+        run: echo "sha=$(git ls-remote https://github.com/SpaceCorps/obop refs/heads/main | cut -f1)" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Already built?
+        id: done
+        run: |
+          if docker manifest inspect "$IMAGE:${{ steps.src.outputs.sha }}" >/dev/null 2>&1; then
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+            echo "$IMAGE:${{ steps.src.outputs.sha }} exists, nothing to do" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.done.outputs.yes != 'true'
+        with:
+          repository: SpaceCorps/obop
+          ref: ${{ steps.src.outputs.sha }}
+      - uses: docker/setup-buildx-action@v3
+        if: steps.done.outputs.yes != 'true'
+      - uses: docker/build-push-action@v6
+        if: steps.done.outputs.yes != 'true'
+        with:
+          context: .
+          platforms: linux/arm64
+          push: true
+          build-args: |
+            OBOP_BUILD_COMMIT=${{ steps.src.outputs.sha }}
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ steps.src.outputs.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/xavidiaz/VenueDesk
+            org.opencontainers.image.revision=${{ steps.src.outputs.sha }}
+            org.opencontainers.image.licenses=Apache-2.0
+          cache-from: type=gha,scope=obop
+          cache-to: type=gha,scope=obop,mode=max
