@@ -6,13 +6,20 @@ server {
     # A demo: keep it out of search results.
     add_header X-Robots-Tag "noindex, nofollow" always;
 
-    # OBOP's REST API, called with the demo's own key whatever the browser
-    # sends.
-    location /api/ {
+    # OBOP's REST API, called with the demo's own session whatever the
+    # browser sends. Every visitor shares that session, so only the commands
+    # of the app's two modules go through: never /api/auth/ (a logout would
+    # end the demo for everyone) or anything else of the account.
+    location ~ ^/api/(venue_bookings|events)_[a-z_]+/[a-z_]+$ {
+        limit_except POST { deny all; }
+        client_max_body_size 64k;
         proxy_pass ${OBOP_URL};
         proxy_set_header Authorization "Bearer ${OBOP_KEY}";
         proxy_set_header Cookie "";
         add_header X-Robots-Tag "noindex, nofollow" always;
+    }
+    location /api/ {
+        return 403;
     }
 
     # BrowserRouter: every app path is index.html.
