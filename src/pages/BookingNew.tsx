@@ -21,12 +21,12 @@ export default function BookingNew() {
   const [notes, setNotes] = useState("");
 
   useEffect(() => {
-    list<Stage>("venue_bookings_stage", { filter: "active = true" }).then(
-      (r) => {
-        setStages(r.rows);
-        if (r.rows.length > 0 && !stageId) setStageId(r.rows[0].id);
-      },
-    );
+    list<Stage>("venue_bookings_stage", {
+      filter: [{ field: "active", op: "eq", value: true }],
+    }).then((rows) => {
+      setStages(rows);
+      if (rows.length > 0 && !stageId) setStageId(rows[0].id);
+    });
   }, []);
 
   function timeToMinutes(t: string): number {

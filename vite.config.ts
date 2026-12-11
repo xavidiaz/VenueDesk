@@ -28,4 +28,13 @@ export default defineConfig({
     ],
   },
   plugins: lazyPlugins(() => [react()]),
+  server: {
+    proxy: {
+      // Forward /api to the local OBOP instance during development.
+      "/api": {
+        target: "http://127.0.0.1:8080",
+        changeOrigin: true,
+      },
+    },
+  },
 });

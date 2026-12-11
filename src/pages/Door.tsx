@@ -14,19 +14,19 @@ export default function Door() {
   const [events, setEvents] = useState<VenueEvent[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<string>("");
   const [attendees, setAttendees] = useState<Attendee[]>([]);
-  const [search, setSearch] = useState("");
+  const [nameFilter, setNameFilter] = useState("");
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState("");
 
   // Load active events
   useEffect(() => {
     list<VenueEvent>("events_event", {
-      filter: "state = announced",
-      order: "starts_at asc",
-    }).then((r) => {
-      setEvents(r.rows);
-      if (r.rows.length > 0 && !selectedEvent) {
-        setSelectedEvent(r.rows[0].id);
+      filter: [{ field: "state", op: "eq", value: "announced" }],
+      order: [{ field: "starts_at", dir: "asc" }],
+    }).then((rows) => {
+      setEvents(rows);
+      if (rows.length > 0 && !selectedEvent) {
+        setSelectedEvent(rows[0].id);
       }
     });
   }, []);
@@ -38,9 +38,9 @@ export default function Door() {
       return;
     }
     list<Attendee>("events_attendee", {
-      filter: `event_id = "${selectedEvent}"`,
-      order: "name asc",
-    }).then((r) => setAttendees(r.rows));
+      filter: [{ field: "event_id", op: "eq", value: selectedEvent }],
+      order: [{ field: "name", dir: "asc" }],
+    }).then(setAttendees);
   }, [selectedEvent]);
 
   async function checkIn(attendeeId: string) {
@@ -49,12 +49,12 @@ export default function Door() {
     try {
       await runAction("events_attendee", "check_in", attendeeId);
       // Refresh attendees
-      const r = await list<Attendee>("events_attendee", {
-        filter: `event_id = "${selectedEvent}"`,
-        order: "name asc",
+      const rows = await list<Attendee>("events_attendee", {
+        filter: [{ field: "event_id", op: "eq", value: selectedEvent }],
+        order: [{ field: "name", dir: "asc" }],
       });
-      setAttendees(r.rows);
-      const a = r.rows.find((x) => x.id === attendeeId);
+      setAttendees(rows);
+      const a = rows.find((x) => x.id === attendeeId);
       if (a) setFlash(`✓ ${a.name} checked in`);
     } catch (e) {
       setFlash(e instanceof Error ? e.message : "Check-in failed");
@@ -63,13 +63,12 @@ export default function Door() {
     }
   }
 
-  const filtered = search
+  const filtered = nameFilter
     ? attendees.filter((a) =>
-        a.name.toLowerCase().includes(search.toLowerCase()),
+        a.name.toLowerCase().includes(nameFilter.toLowerCase()),
       )
     : attendees;
 
-  const event = events.find((e) => e.id === selectedEvent);
   const expected = attendees
     .filter((a) => a.state !== "cancelled")
     .reduce((s, a) => s + a.party_size, 0);
@@ -102,7 +101,7 @@ export default function Door() {
               value={selectedEvent}
               onChange={(e) => {
                 setSelectedEvent(e.target.value);
-                setSearch("");
+                setNameFilter("");
                 setFlash("");
               }}
               style={{
@@ -124,39 +123,37 @@ export default function Door() {
           </div>
 
           {/* Stats bar */}
-          {event && (
-            <div
-              style={{
-                display: "flex",
-                gap: 24,
-                padding: "14px 20px",
-                background: "#fff",
-                borderRadius: 12,
-                border: "1px solid #e5e7eb",
-                marginBottom: 16,
-                fontSize: 14,
-              }}
-            >
-              <div>
-                <span style={{ color: "#6b7280" }}>Expected</span>
-                <div style={{ fontSize: 24, fontWeight: 800 }}>{expected}</div>
-              </div>
-              <div>
-                <span style={{ color: "#6b7280" }}>Arrived</span>
-                <div
-                  style={{ fontSize: 24, fontWeight: 800, color: "#059669" }}
-                >
-                  {arrived}
-                </div>
-              </div>
-              <div>
-                <span style={{ color: "#6b7280" }}>Remaining</span>
-                <div style={{ fontSize: 24, fontWeight: 800, color: "#f59e0b" }}>
-                  {expected - arrived}
-                </div>
+          <div
+            style={{
+              display: "flex",
+              gap: 24,
+              padding: "14px 20px",
+              background: "#fff",
+              borderRadius: 12,
+              border: "1px solid #e5e7eb",
+              marginBottom: 16,
+              fontSize: 14,
+            }}
+          >
+            <div>
+              <span style={{ color: "#6b7280" }}>Expected</span>
+              <div style={{ fontSize: 24, fontWeight: 800 }}>{expected}</div>
+            </div>
+            <div>
+              <span style={{ color: "#6b7280" }}>Arrived</span>
+              <div
+                style={{ fontSize: 24, fontWeight: 800, color: "#059669" }}
+              >
+                {arrived}
               </div>
             </div>
-          )}
+            <div>
+              <span style={{ color: "#6b7280" }}>Remaining</span>
+              <div style={{ fontSize: 24, fontWeight: 800, color: "#f59e0b" }}>
+                {expected - arrived}
+              </div>
+            </div>
+          </div>
 
           {/* Flash message */}
           {flash && (
@@ -177,8 +174,8 @@ export default function Door() {
 
           {/* Search */}
           <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            value={nameFilter}
+            onChange={(e) => setNameFilter(e.target.value)}
             placeholder="Search by name…"
             style={{
               width: "100%",
@@ -196,7 +193,7 @@ export default function Door() {
           {filtered.length === 0 ? (
             <Empty
               message={
-                search ? "No attendees match." : "No attendees on this event."
+                nameFilter ? "No attendees match." : "No attendees on this event."
               }
             />
           ) : (

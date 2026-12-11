@@ -19,12 +19,12 @@ export default function EventNew() {
   const [notes, setNotes] = useState("");
 
   useEffect(() => {
-    list<EventCategory>("events_category", { filter: "active = true" }).then(
-      (r) => {
-        setCategories(r.rows);
-        if (r.rows.length > 0 && !categoryId) setCategoryId(r.rows[0].id);
-      },
-    );
+    list<EventCategory>("events_category", {
+      filter: [{ field: "active", op: "eq", value: true }],
+    }).then((rows) => {
+      setCategories(rows);
+      if (rows.length > 0 && !categoryId) setCategoryId(rows[0].id);
+    });
     const today = new Date().toISOString().slice(0, 10);
     setStartsDate(today);
     setEndsDate(today);
@@ -34,8 +34,8 @@ export default function EventNew() {
     setBusy(true);
     setError("");
     try {
-      const starts_at = `${startsDate}T${startsTime}:00`;
-      const ends_at = `${endsDate}T${endsTime}:00`;
+      const starts_at = `${startsDate}T${startsTime}:00Z`;
+      const ends_at = `${endsDate}T${endsTime}:00Z`;
       const fields: Record<string, unknown> = {
         name,
         category_id: categoryId,

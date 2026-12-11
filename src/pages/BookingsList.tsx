@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { list } from "../api/client.ts";
+import type { FilterCondition } from "../api/client.ts";
 import type { Booking, Stage } from "../api/types.ts";
 import {
   ActionButton,
@@ -8,14 +9,29 @@ import {
   PageHeader,
   StatusBadge,
 } from "../components/ui.tsx";
-import { formatDate, minutesToTime } from "../utils/time.ts";
+import { formatDate, minutesToTime, today } from "../utils/time.ts";
 
-const filters = [
-  { label: "All", filter: "" },
-  { label: "Today", filter: "day = today" },
-  { label: "Coming up", filter: "day >= today && state != cancelled" },
-  { label: "Requested", filter: "state = requested" },
-  { label: "Confirmed", filter: "state = confirmed" },
+const filters: { label: string; conditions: FilterCondition[] }[] = [
+  { label: "All", conditions: [] },
+  {
+    label: "Today",
+    conditions: [{ field: "day", op: "eq", value: today() }],
+  },
+  {
+    label: "Coming up",
+    conditions: [
+      { field: "day", op: "gte", value: today() },
+      { field: "state", op: "ne", value: "cancelled" },
+    ],
+  },
+  {
+    label: "Requested",
+    conditions: [{ field: "state", op: "eq", value: "requested" }],
+  },
+  {
+    label: "Confirmed",
+    conditions: [{ field: "state", op: "eq", value: "confirmed" }],
+  },
 ];
 
 const tone: Record<string, string> = {
@@ -32,9 +48,9 @@ export default function BookingsList() {
   const [active, setActive] = useState(2); // "Coming up"
 
   useEffect(() => {
-    list<Stage>("venue_bookings_stage").then((r) => {
+    list<Stage>("venue_bookings_stage").then((rows) => {
       const m = new Map<string, string>();
-      for (const s of r.rows) m.set(s.id, s.name);
+      for (const s of rows) m.set(s.id, s.name);
       setStages(m);
     });
   }, []);
@@ -42,9 +58,9 @@ export default function BookingsList() {
   useEffect(() => {
     const f = filters[active];
     list<Booking>("venue_bookings_booking", {
-      filter: f.filter || undefined,
-      order: "day asc, start_minute asc",
-    }).then((r) => setBookings(r.rows));
+      filter: f.conditions.length ? f.conditions : undefined,
+      order: [{ field: "day", dir: "asc" }, { field: "start_minute", dir: "asc" }],
+    }).then(setBookings);
   }, [active]);
 
   return (

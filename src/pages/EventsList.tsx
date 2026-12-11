@@ -1,15 +1,25 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { list } from "../api/client.ts";
+import type { FilterCondition } from "../api/client.ts";
 import type { VenueEvent } from "../api/types.ts";
 import { ActionButton, Empty, PageHeader, StatusBadge } from "../components/ui.tsx";
 import { formatDatetime } from "../utils/time.ts";
 
-const filters = [
-  { label: "All", filter: "" },
-  { label: "Draft", filter: "state = draft" },
-  { label: "Announced", filter: "state = announced" },
-  { label: "Done", filter: "state = done" },
+const filters: { label: string; conditions: FilterCondition[] }[] = [
+  { label: "All", conditions: [] },
+  {
+    label: "Draft",
+    conditions: [{ field: "state", op: "eq", value: "draft" }],
+  },
+  {
+    label: "Announced",
+    conditions: [{ field: "state", op: "eq", value: "announced" }],
+  },
+  {
+    label: "Done",
+    conditions: [{ field: "state", op: "eq", value: "done" }],
+  },
 ];
 
 const tone: Record<string, string> = {
@@ -27,9 +37,9 @@ export default function EventsList() {
   useEffect(() => {
     const f = filters[active];
     list<VenueEvent>("events_event", {
-      filter: f.filter || undefined,
-      order: "starts_at desc",
-    }).then((r) => setEvents(r.rows));
+      filter: f.conditions.length ? f.conditions : undefined,
+      order: [{ field: "starts_at", dir: "desc" }],
+    }).then(setEvents);
   }, [active]);
 
   return (

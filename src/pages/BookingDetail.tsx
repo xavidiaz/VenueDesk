@@ -35,12 +35,13 @@ export default function BookingDetail() {
     setBusy(true);
     setError("");
     try {
-      const updated = await runAction<Booking>(
+      await runAction<Booking>(
         "venue_bookings_booking",
         action,
         booking.id,
       );
-      setBooking(updated);
+      const fresh = await get<Booking>("venue_bookings_booking", booking.id);
+      setBooking(fresh);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Action failed");
     } finally {

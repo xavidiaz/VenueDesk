@@ -25,15 +25,18 @@ export default function Home() {
 
   useEffect(() => {
     list<Booking>("venue_bookings_booking", {
-      filter: "state != cancelled",
-      order: "day asc, start_minute asc",
+      filter: [{ field: "state", op: "ne", value: "cancelled" }],
+      order: [{ field: "day", dir: "asc" }, { field: "start_minute", dir: "asc" }],
       limit: 5,
-    }).then((r) => setBookings(r.rows));
+    }).then(setBookings);
     list<VenueEvent>("events_event", {
-      filter: "state != cancelled && state != done",
-      order: "starts_at asc",
+      filter: [
+        { field: "state", op: "ne", value: "cancelled" },
+        { field: "state", op: "ne", value: "done" },
+      ],
+      order: [{ field: "starts_at", dir: "asc" }],
       limit: 5,
-    }).then((r) => setEvents(r.rows));
+    }).then(setEvents);
   }, []);
 
   return (

@@ -2,7 +2,7 @@
 
 End-user client app for venue booking and event management, powered by [OBOP](https://github.com/SpaceCorps/obop) as the backend.
 
-Built with React + Vite+ (viteplus.dev), served as static files. OBOP handles all data, rules and permissions — this app is a pure front end.
+Built with React + Vite+ (viteplus.dev), served as static files. OBOP handles all data, rules and permissions — this app is a pure front end that calls `POST /api/{model}/{command}`.
 
 ## What it does
 
@@ -15,36 +15,31 @@ Built with React + Vite+ (viteplus.dev), served as static files. OBOP handles al
 
 Uses two OBOP modules: **Venue Bookings** (`venue_bookings`) and **Events** (`events`).
 
-## Quick start
+## Quick start (local development)
 
 ```sh
-# 1. Start your OBOP backend (from the obop repo)
-bash scripts/demo-setup.sh
-# → runs at http://127.0.0.1:8080 with dev tokens
+# 1. In the obop repo: install the two modules and start the server
+target/debug/obop modules install packages/venue_bookings.toml packages/events.toml
+target/debug/obop serve --dev-auth --addr 127.0.0.1:8080
 
-# 2. Install Venue Bookings and Events modules
-#    (from Customize > Modules in the back office, or CLI)
-curl -s -H 'Authorization: Bearer dev-admin' \
-  http://127.0.0.1:8080/api/call/module/install \
-  -d '{"id":"venue_bookings"}'
-curl -s -H 'Authorization: Bearer dev-admin' \
-  http://127.0.0.1:8080/api/call/module/install \
-  -d '{"id":"events"}'
-
-# 3. Run VenueDesk
-cd venuedesk
+# 2. In this repo: start the dev server (proxies /api to OBOP)
+pnpm install
 vp dev
 # → opens at http://localhost:5173
 ```
 
-## Configuration
+The Vite dev server proxies `/api` requests to `http://127.0.0.1:8080`, so no CORS issues and no token in the client bundle. `--dev-auth` provides fixed tokens (`dev-admin`, `dev-sales`, `dev-agent`) on localhost.
 
-Edit `.env` or set at build time:
+## Production
+
+In production, `VITE_OBOP_URL` and `VITE_OBOP_TOKEN` are both empty. The built app calls `/api/...` on its own origin, and nginx (or another reverse proxy) forwards those requests to the OBOP instance with the real bearer token added as a header. The token never appears in the client bundle.
+
+## Configuration
 
 | Variable | Default | What |
 |---|---|---|
-| `VITE_OBOP_URL` | `http://127.0.0.1:8080` | OBOP instance URL |
-| `VITE_OBOP_TOKEN` | `dev-admin` | Bearer token (agent token or dev token) |
+| `VITE_OBOP_URL` | `""` (empty) | OBOP instance URL. Empty = same origin (production). Set to `http://127.0.0.1:8080` for direct access without the dev proxy. |
+| `VITE_OBOP_TOKEN` | `""` (empty) | Bearer token. Empty = no Authorization header (proxy adds it). Set only for local testing without a proxy. |
 
 ## Build for production
 
@@ -52,13 +47,13 @@ Edit `.env` or set at build time:
 pnpm run build   # outputs to dist/
 ```
 
-Serve `dist/` as static files from any web server or Sliplane.
+Serve `dist/` as static files. The Dockerfile builds with empty env vars and runs on unprivileged nginx.
 
 ## Stack
 
 - React 19 + TypeScript 7
 - Vite+ (viteplus.dev) with pnpm
-- No backend code — talks to OBOP REST API only
+- No backend code — talks to OBOP REST API only (`POST /api/{model}/{command}`)
 - Static HTML/JS/CSS output
 
 ## License

@@ -36,19 +36,19 @@ export default function EventDetail() {
     if (!id) return;
     get<VenueEvent>("events_event", id).then(setEvent);
     list<ProgrammeItem>("events_programme_item", {
-      filter: `event_id = "${id}"`,
-      order: "starts_at asc",
-    }).then((r) => setProgramme(r.rows));
+      filter: [{ field: "event_id", op: "eq", value: id }],
+      order: [{ field: "starts_at", dir: "asc" }],
+    }).then(setProgramme);
     list<Attendee>("events_attendee", {
-      filter: `event_id = "${id}"`,
-      order: "name asc",
-    }).then((r) => setAttendees(r.rows));
+      filter: [{ field: "event_id", op: "eq", value: id }],
+      order: [{ field: "name", dir: "asc" }],
+    }).then(setAttendees);
   }
 
   useEffect(() => {
-    list<EventSpace>("events_space").then((r) => {
+    list<EventSpace>("events_space").then((rows) => {
       const m = new Map<string, string>();
-      for (const s of r.rows) m.set(s.id, s.name);
+      for (const s of rows) m.set(s.id, s.name);
       setSpaces(m);
     });
     reload();
@@ -59,12 +59,13 @@ export default function EventDetail() {
     setBusy(true);
     setError("");
     try {
-      const updated = await runAction<VenueEvent>(
+      await runAction<VenueEvent>(
         "events_event",
         action,
         event.id,
       );
-      setEvent(updated);
+      const fresh = await get<VenueEvent>("events_event", event.id);
+      setEvent(fresh);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Action failed");
     } finally {

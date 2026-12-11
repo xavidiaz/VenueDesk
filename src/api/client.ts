@@ -1,78 +1,172 @@
 /**
  * OBOP REST API client for VenueDesk.
  *
- * Talks to the obop instance's REST API using a bearer token.
- * Configure VITE_OBOP_URL and VITE_OBOP_TOKEN in .env or at build time.
+ * Every model command is POST /api/{model}/{command} with a JSON body.
+ * In production VITE_OBOP_URL is empty: the app calls /api/... on its own
+ * origin and nginx proxies it to OBOP with the real token added.
  */
 
-const BASE = import.meta.env.VITE_OBOP_URL ?? "http://127.0.0.1:8080";
-const TOKEN = import.meta.env.VITE_OBOP_TOKEN ?? "dev-admin";
+const BASE = import.meta.env.VITE_OBOP_URL ?? "";
+const TOKEN = import.meta.env.VITE_OBOP_TOKEN ?? "";
 
-export interface ListResult<T> {
+// ── Filter and order types ──────────────────────────────────────────────────
+
+export type FilterOp =
+  | "eq"
+  | "ne"
+  | "gt"
+  | "gte"
+  | "lt"
+  | "lte"
+  | "contains"
+  | "in"
+  | "is_null";
+
+export interface FilterCondition {
+  field: string;
+  op: FilterOp;
+  value: unknown;
+}
+
+export interface OrderKey {
+  field: string;
+  dir?: "asc" | "desc";
+}
+
+// ── Response types ──────────────────────────────────────────────────────────
+
+/** Wrapped response from every command: {"value": T, "denied": string[]} */
+interface ApiResponse<T> {
+  value: T;
+  denied: string[];
+}
+
+/** Search returns {rows, total} inside value. */
+export interface SearchResult<T> {
   rows: T[];
   total: number;
 }
 
+/** Agent token: command needs approval. */
+export interface ApprovalRequired {
+  approval_required: true;
+  plan_id: string;
+}
+
 export interface ApiError {
-  code: string;
-  message: string;
+  error: string;
+  code?: string;
+  hint?: string;
 }
 
 class ObopApiError extends Error {
   status: number;
   body: ApiError;
   constructor(status: number, body: ApiError) {
-    super(body.message);
+    super(body.error ?? body.code ?? "request failed");
     this.name = "ObopApiError";
     this.status = status;
     this.body = body;
   }
 }
 
-async function request<T>(
-  method: string,
-  path: string,
-  body?: unknown,
-): Promise<T> {
-  const res = await fetch(`${BASE}/api${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${TOKEN}`,
-      "Content-Type": "application/json",
-    },
-    body: body ? JSON.stringify(body) : undefined,
+// ── Core request ────────────────────────────────────────────────────────────
+
+async function post<T>(path: string, body: unknown = {}): Promise<T> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (TOKEN) headers["Authorization"] = `Bearer ${TOKEN}`;
+
+  const res = await fetch(`${BASE}${path}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
   });
+
   if (!res.ok) {
     const err = (await res.json().catch(() => ({
-      code: "unknown",
-      message: res.statusText,
-    }))) as ApiError;
-    throw new ObopApiError(res.status, err);
+      error: res.statusText,
+    }))) as ApiError | ApprovalRequired;
+    if ("approval_required" in err) {
+      throw new ObopApprovalError(err as ApprovalRequired);
+    }
+    throw new ObopApiError(res.status, err as ApiError);
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
 
-// ── Generic CRUD ────────────────────────────────────────────────────────────
+/** Unwrap the {"value": T, "denied": [...]} envelope. */
+async function call<T>(
+  model: string,
+  command: string,
+  body: unknown = {},
+): Promise<T> {
+  const r = await post<ApiResponse<T>>(`/api/${model}/${command}`, body);
+  return r.value;
+}
 
+// ── Approval error (202) ────────────────────────────────────────────────────
+
+class ObopApprovalError extends Error {
+  planId: string;
+  constructor(r: ApprovalRequired) {
+    super("This action needs approval.");
+    this.name = "ObopApprovalError";
+    this.planId = r.plan_id;
+  }
+}
+
+// ── Generic commands ────────────────────────────────────────────────────────
+
+/**
+ * `list` returns a plain array (no envelope).
+ * Accepts filter (array of {field,op,value}), order (array of {field,dir}), limit.
+ */
 export function list<T>(
   model: string,
-  params?: { filter?: string; order?: string; limit?: number },
-): Promise<ListResult<T>> {
-  const q = new URLSearchParams();
-  if (params?.filter) q.set("filter", params.filter);
-  if (params?.order) q.set("order", params.order);
-  if (params?.limit) q.set("limit", String(params.limit));
-  const qs = q.toString();
-  return request("GET", `/call/${model}/list${qs ? `?${qs}` : ""}`);
+  params?: {
+    filter?: FilterCondition[];
+    order?: OrderKey[];
+    limit?: number;
+  },
+): Promise<T[]> {
+  const body: Record<string, unknown> = {};
+  if (params?.filter?.length) body.filter = params.filter;
+  if (params?.order?.length) body.order = params.order;
+  if (params?.limit) body.limit = params.limit;
+  return call<T[]>(model, "list", body);
+}
+
+/**
+ * `search` returns {rows, total} inside value.
+ * Accepts the same as list plus after, total, updated_since.
+ */
+export function search<T>(
+  model: string,
+  params?: {
+    filter?: FilterCondition[];
+    order?: OrderKey[];
+    limit?: number;
+  },
+): Promise<SearchResult<T>> {
+  const body: Record<string, unknown> = {};
+  if (params?.filter?.length) body.filter = params.filter;
+  if (params?.order?.length) body.order = params.order;
+  if (params?.limit) body.limit = params.limit;
+  return call<SearchResult<T>>(model, "search", body);
 }
 
 export function get<T>(model: string, id: string): Promise<T> {
-  return request("GET", `/call/${model}/get?id=${encodeURIComponent(id)}`);
+  return call<T>(model, "get", { id });
 }
 
-export function create<T>(model: string, fields: Record<string, unknown>): Promise<T> {
-  return request("POST", `/call/${model}/create`, fields);
+export function create<T>(
+  model: string,
+  fields: Record<string, unknown>,
+): Promise<T> {
+  return call<T>(model, "create", fields);
 }
 
 export function update<T>(
@@ -80,7 +174,7 @@ export function update<T>(
   id: string,
   fields: Record<string, unknown>,
 ): Promise<T> {
-  return request("POST", `/call/${model}/update`, { id, ...fields });
+  return call<T>(model, "update", { id, ...fields });
 }
 
 export function runAction<T>(
@@ -88,19 +182,7 @@ export function runAction<T>(
   action: string,
   id: string,
 ): Promise<T> {
-  return request("POST", `/call/${model}/${action}`, { id });
+  return call<T>(model, action, { id });
 }
 
-export function search<T>(
-  model: string,
-  params?: { filter?: string; order?: string; limit?: number },
-): Promise<ListResult<T>> {
-  const q = new URLSearchParams();
-  if (params?.filter) q.set("filter", params.filter);
-  if (params?.order) q.set("order", params.order);
-  if (params?.limit) q.set("limit", String(params.limit));
-  const qs = q.toString();
-  return request("GET", `/call/${model}/search${qs ? `?${qs}` : ""}`);
-}
-
-export { ObopApiError };
+export { ObopApiError, ObopApprovalError };
