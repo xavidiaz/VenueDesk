@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      rebuild:
+        description: Rebuild even if this OBOP commit is already built
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -36,7 +41,7 @@ jobs:
       - name: Already built?
         id: done
         run: |
-          if docker manifest inspect "$IMAGE:${{ steps.src.outputs.sha }}" >/dev/null 2>&1; then
+          if [ "${{ inputs.rebuild }}" != "true" ] && docker manifest inspect "$IMAGE:${{ steps.src.outputs.sha }}" >/dev/null 2>&1; then
             echo "yes=true" >> "$GITHUB_OUTPUT"
             echo "$IMAGE:${{ steps.src.outputs.sha }} exists, nothing to do" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -45,6 +50,13 @@ jobs:
         with:
           repository: SpaceCorps/obop
           ref: ${{ steps.src.outputs.sha }}
+      # The module packages of this same commit, so the demo can install
+      # venue_bookings and events from files that match the binary
+      # (`obop modules install /usr/share/obop/packages/<id>.toml`). The
+      # appended line lands in the Dockerfile's last stage, the image itself.
+      - name: Add the module packages to the image
+        if: steps.done.outputs.yes != 'true'
+        run: echo 'COPY packages /usr/share/obop/packages' >> Dockerfile
       - uses: docker/setup-buildx-action@v3
         if: steps.done.outputs.yes != 'true'
       - uses: docker/build-push-action@v6
