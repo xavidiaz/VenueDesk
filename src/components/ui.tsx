@@ -1,13 +1,13 @@
-import type { ReactNode, CSSProperties } from "react";
+import type { ReactNode } from "react";
 
 /* ── Status badge ──────────────────────────────────────────────────────── */
 
-const toneColors: Record<string, CSSProperties> = {
-  info: { background: "#dbeafe", color: "#1e40af" },
-  warn: { background: "#fef3c7", color: "#92400e" },
-  ok: { background: "#d1fae5", color: "#065f46" },
-  neutral: { background: "#f3f4f6", color: "#374151" },
-  danger: { background: "#fee2e2", color: "#991b1b" },
+const toneClass: Record<string, string> = {
+  info: "badge-info",
+  warn: "badge-warning",
+  ok: "badge-success",
+  neutral: "badge-neutral",
+  danger: "badge-error",
 };
 
 export function StatusBadge({
@@ -17,18 +17,9 @@ export function StatusBadge({
   label: string;
   tone?: string;
 }) {
-  const style = toneColors[tone] ?? toneColors.neutral;
+  const cls = toneClass[tone] ?? "badge-neutral";
   return (
-    <span
-      style={{
-        ...style,
-        padding: "2px 10px",
-        borderRadius: 12,
-        fontSize: 13,
-        fontWeight: 600,
-        textTransform: "capitalize",
-      }}
-    >
+    <span className={`badge ${cls} badge-sm font-semibold capitalize`}>
       {label}
     </span>
   );
@@ -41,34 +32,25 @@ export function ActionButton({
   onClick,
   variant = "primary",
   disabled,
-  style,
+  size = "md",
 }: {
   children: ReactNode;
   onClick: () => void;
   variant?: "primary" | "danger" | "secondary";
   disabled?: boolean;
-  style?: CSSProperties;
+  size?: "sm" | "md";
 }) {
-  const base: CSSProperties = {
-    padding: "8px 20px",
-    borderRadius: 8,
-    border: "none",
-    fontWeight: 600,
-    fontSize: 14,
-    cursor: disabled ? "not-allowed" : "pointer",
-    opacity: disabled ? 0.5 : 1,
-    transition: "background 0.15s",
-  };
-  const variants: Record<string, CSSProperties> = {
-    primary: { background: "#6366f1", color: "#fff" },
-    danger: { background: "#ef4444", color: "#fff" },
-    secondary: { background: "#e5e7eb", color: "#374151" },
-  };
+  const variantCls = {
+    primary: "btn-primary",
+    danger: "btn-error",
+    secondary: "btn-ghost",
+  }[variant];
+  const sizeCls = size === "sm" ? "btn-sm" : "";
   return (
     <button
       onClick={onClick}
       disabled={disabled}
-      style={{ ...base, ...variants[variant], ...style }}
+      className={`btn ${variantCls} ${sizeCls}`}
     >
       {children}
     </button>
@@ -81,42 +63,18 @@ export function QuickAction({
   icon,
   label,
   onClick,
-  color = "#6366f1",
 }: {
   icon: string;
   label: string;
   onClick: () => void;
-  color?: string;
 }) {
   return (
     <button
       onClick={onClick}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        gap: 8,
-        padding: "20px 16px",
-        borderRadius: 16,
-        border: "2px solid #e5e7eb",
-        background: "#fff",
-        cursor: "pointer",
-        minWidth: 120,
-        transition: "border-color 0.15s, box-shadow 0.15s",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = color;
-        e.currentTarget.style.boxShadow = `0 0 0 1px ${color}33`;
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = "#e5e7eb";
-        e.currentTarget.style.boxShadow = "none";
-      }}
+      className="flex flex-col items-center gap-2 px-5 py-4 rounded-2xl bg-base-100 border border-base-300 hover:border-primary hover:bg-primary/5 hover:shadow-md active:scale-95 transition-all cursor-pointer min-w-28 text-center"
     >
-      <span style={{ fontSize: 28 }}>{icon}</span>
-      <span style={{ fontSize: 13, fontWeight: 600, color: "#374151" }}>
-        {label}
-      </span>
+      <span className="text-3xl">{icon}</span>
+      <span className="text-xs font-semibold text-base-content">{label}</span>
     </button>
   );
 }
@@ -125,20 +83,27 @@ export function QuickAction({
 
 export function Empty({ message }: { message: string }) {
   return (
-    <div
-      style={{
-        textAlign: "center",
-        padding: 40,
-        color: "#9ca3af",
-        fontSize: 15,
-      }}
-    >
-      {message}
+    <div className="flex flex-col items-center gap-3 py-16 text-base-content/40">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        className="h-10 w-10"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+        />
+      </svg>
+      <p className="text-sm">{message}</p>
     </div>
   );
 }
 
-/* ── Page shell ────────────────────────────────────────────────────────── */
+/* ── Page header ───────────────────────────────────────────────────────── */
 
 export function PageHeader({
   title,
@@ -148,16 +113,54 @@ export function PageHeader({
   right?: ReactNode;
 }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        marginBottom: 20,
-      }}
-    >
-      <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>{title}</h2>
+    <div className="flex items-center justify-between mb-5">
+      <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
       {right}
     </div>
+  );
+}
+
+/* ── Filter tabs (segmented join) ──────────────────────────────────────── */
+
+export function FilterTabs<T extends { label: string }>({
+  filters,
+  active,
+  onChange,
+}: {
+  filters: T[];
+  active: number;
+  onChange: (i: number) => void;
+}) {
+  return (
+    <div className="join flex-wrap gap-y-1 mb-5">
+      {filters.map((f, i) => (
+        <button
+          key={f.label}
+          onClick={() => onChange(i)}
+          className={`btn btn-sm join-item ${i === active ? "btn-primary" : "btn-ghost border border-base-300"}`}
+        >
+          {f.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ── Form field wrapper ────────────────────────────────────────────────── */
+
+export function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className="form-control w-full">
+      <div className="label pb-1">
+        <span className="label-text font-medium">{label}</span>
+      </div>
+      {children}
+    </label>
   );
 }

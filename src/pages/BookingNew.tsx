@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { create, list } from "../api/client.ts";
 import type { Booking, Stage } from "../api/types.ts";
-import { ActionButton, PageHeader } from "../components/ui.tsx";
+import { ActionButton, Field, PageHeader } from "../components/ui.tsx";
 import { today } from "../utils/time.ts";
 
 export default function BookingNew() {
@@ -25,7 +25,7 @@ export default function BookingNew() {
       filter: [{ field: "active", op: "eq", value: true }],
     }).then((rows) => {
       setStages(rows);
-      if (rows.length > 0 && !stageId) setStageId(rows[0].id);
+      if (rows.length > 0) setStageId(rows[0].id);
     });
   }, []);
 
@@ -48,11 +48,7 @@ export default function BookingNew() {
       if (email) fields.performer_email = email;
       if (phone) fields.performer_phone = phone;
       if (notes) fields.notes = notes;
-
-      const created = await create<Booking>(
-        "venue_bookings_booking",
-        fields,
-      );
+      const created = await create<Booking>("venue_bookings_booking", fields);
       nav(`/bookings/${created.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Create failed");
@@ -61,41 +57,17 @@ export default function BookingNew() {
     }
   }
 
-  const fieldStyle = {
-    width: "100%",
-    padding: "8px 12px",
-    borderRadius: 8,
-    border: "1px solid #d1d5db",
-    fontSize: 14,
-    boxSizing: "border-box" as const,
-  };
-  const labelStyle = {
-    display: "block",
-    marginBottom: 4,
-    fontSize: 13,
-    fontWeight: 600 as const,
-    color: "#374151",
-  };
-
   return (
     <div>
       <PageHeader title="New Booking" />
-      <div
-        style={{
-          background: "#fff",
-          borderRadius: 12,
-          border: "1px solid #e5e7eb",
-          padding: 24,
-          maxWidth: 480,
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div>
-            <label style={labelStyle}>Stage *</label>
+
+      <div className="card bg-base-100 shadow-sm border border-base-200 max-w-lg">
+        <div className="card-body p-5 gap-4">
+          <Field label="Stage *">
             <select
               value={stageId}
               onChange={(e) => setStageId(e.target.value)}
-              style={fieldStyle}
+              className="select select-bordered w-full"
             >
               {stages.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -103,88 +75,91 @@ export default function BookingNew() {
                 </option>
               ))}
             </select>
-          </div>
-          <div>
-            <label style={labelStyle}>Performer name *</label>
+          </Field>
+
+          <Field label="Performer name *">
             <input
               value={performer}
               onChange={(e) => setPerformer(e.target.value)}
-              style={fieldStyle}
+              className="input input-bordered w-full"
               placeholder="DJ PiPi"
             />
-          </div>
-          <div style={{ display: "flex", gap: 12 }}>
-            <div style={{ flex: 1 }}>
-              <label style={labelStyle}>Email</label>
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Email">
               <input
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                style={fieldStyle}
+                className="input input-bordered w-full"
                 type="email"
               />
-            </div>
-            <div style={{ flex: 1 }}>
-              <label style={labelStyle}>Phone</label>
+            </Field>
+            <Field label="Phone">
               <input
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                style={fieldStyle}
+                className="input input-bordered w-full"
                 type="tel"
               />
-            </div>
+            </Field>
           </div>
-          <div>
-            <label style={labelStyle}>Date *</label>
+
+          <Field label="Date *">
             <input
               value={day}
               onChange={(e) => setDay(e.target.value)}
-              style={fieldStyle}
+              className="input input-bordered w-full"
               type="date"
             />
-          </div>
-          <div style={{ display: "flex", gap: 12 }}>
-            <div style={{ flex: 1 }}>
-              <label style={labelStyle}>Start *</label>
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Start *">
               <input
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                style={fieldStyle}
+                className="input input-bordered w-full"
                 type="time"
               />
-            </div>
-            <div style={{ flex: 1 }}>
-              <label style={labelStyle}>End *</label>
+            </Field>
+            <Field label="End *">
               <input
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                style={fieldStyle}
+                className="input input-bordered w-full"
                 type="time"
               />
-            </div>
+            </Field>
           </div>
-          <div>
-            <label style={labelStyle}>Notes</label>
+
+          <Field label="Notes">
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              style={{ ...fieldStyle, minHeight: 60, resize: "vertical" }}
+              className="textarea textarea-bordered w-full"
+              rows={3}
             />
+          </Field>
+
+          {error && (
+            <div role="alert" className="alert alert-error">
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div className="flex gap-2 pt-1">
+            <ActionButton onClick={submit} disabled={busy}>
+              {busy ? (
+                <span className="loading loading-spinner loading-xs" />
+              ) : (
+                "Create Booking"
+              )}
+            </ActionButton>
+            <ActionButton onClick={() => nav("/bookings")} variant="secondary">
+              Cancel
+            </ActionButton>
           </div>
-        </div>
-
-        {error && (
-          <p style={{ color: "#ef4444", marginTop: 12, fontSize: 14 }}>
-            {error}
-          </p>
-        )}
-
-        <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-          <ActionButton onClick={submit} disabled={busy}>
-            Create Booking
-          </ActionButton>
-          <ActionButton onClick={() => nav("/bookings")} variant="secondary">
-            Cancel
-          </ActionButton>
         </div>
       </div>
     </div>

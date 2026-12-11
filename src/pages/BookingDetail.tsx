@@ -35,11 +35,7 @@ export default function BookingDetail() {
     setBusy(true);
     setError("");
     try {
-      await runAction<Booking>(
-        "venue_bookings_booking",
-        action,
-        booking.id,
-      );
+      await runAction<Booking>("venue_bookings_booking", action, booking.id);
       const fresh = await get<Booking>("venue_bookings_booking", booking.id);
       setBooking(fresh);
     } catch (e) {
@@ -49,7 +45,13 @@ export default function BookingDetail() {
     }
   }
 
-  if (!booking) return <p>Loading…</p>;
+  if (!booking) {
+    return (
+      <div className="flex justify-center py-16">
+        <span className="loading loading-spinner loading-lg text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -58,58 +60,43 @@ export default function BookingDetail() {
         right={<StatusBadge label={booking.state} tone={tone[booking.state]} />}
       />
 
-      <div
-        style={{
-          background: "#fff",
-          borderRadius: 12,
-          border: "1px solid #e5e7eb",
-          padding: 24,
-          marginBottom: 20,
-        }}
-      >
-        <dl
-          style={{
-            display: "grid",
-            gridTemplateColumns: "120px 1fr",
-            gap: "10px 16px",
-            margin: 0,
-            fontSize: 14,
-          }}
-        >
-          <dt style={{ color: "#6b7280", fontWeight: 600 }}>Stage</dt>
-          <dd style={{ margin: 0 }}>{stageName}</dd>
-          <dt style={{ color: "#6b7280", fontWeight: 600 }}>Date</dt>
-          <dd style={{ margin: 0 }}>{formatDate(booking.day)}</dd>
-          <dt style={{ color: "#6b7280", fontWeight: 600 }}>Time</dt>
-          <dd style={{ margin: 0 }}>
-            {minutesToTime(booking.start_minute)}–
-            {minutesToTime(booking.end_minute)}
-          </dd>
-          {booking.performer_email && (
-            <>
-              <dt style={{ color: "#6b7280", fontWeight: 600 }}>Email</dt>
-              <dd style={{ margin: 0 }}>{booking.performer_email}</dd>
-            </>
-          )}
-          {booking.performer_phone && (
-            <>
-              <dt style={{ color: "#6b7280", fontWeight: 600 }}>Phone</dt>
-              <dd style={{ margin: 0 }}>{booking.performer_phone}</dd>
-            </>
-          )}
-          {booking.notes && (
-            <>
-              <dt style={{ color: "#6b7280", fontWeight: 600 }}>Notes</dt>
-              <dd style={{ margin: 0, whiteSpace: "pre-wrap" }}>
-                {booking.notes}
-              </dd>
-            </>
-          )}
-        </dl>
+      {/* Detail card */}
+      <div className="card bg-base-100 shadow-sm border border-base-200 mb-5">
+        <div className="card-body p-5">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
+            <dt className="font-semibold text-base-content/60">Stage</dt>
+            <dd>{stageName}</dd>
+            <dt className="font-semibold text-base-content/60">Date</dt>
+            <dd>{formatDate(booking.day)}</dd>
+            <dt className="font-semibold text-base-content/60">Time</dt>
+            <dd>
+              {minutesToTime(booking.start_minute)}–
+              {minutesToTime(booking.end_minute)}
+            </dd>
+            {booking.performer_email && (
+              <>
+                <dt className="font-semibold text-base-content/60">Email</dt>
+                <dd>{booking.performer_email}</dd>
+              </>
+            )}
+            {booking.performer_phone && (
+              <>
+                <dt className="font-semibold text-base-content/60">Phone</dt>
+                <dd>{booking.performer_phone}</dd>
+              </>
+            )}
+            {booking.notes && (
+              <>
+                <dt className="font-semibold text-base-content/60">Notes</dt>
+                <dd className="whitespace-pre-wrap">{booking.notes}</dd>
+              </>
+            )}
+          </dl>
+        </div>
       </div>
 
       {/* Actions */}
-      <div style={{ display: "flex", gap: 10 }}>
+      <div className="flex flex-wrap gap-2">
         {booking.state === "requested" && (
           <>
             <ActionButton onClick={() => act("confirm")} disabled={busy}>
@@ -144,9 +131,9 @@ export default function BookingDetail() {
       </div>
 
       {error && (
-        <p style={{ color: "#ef4444", marginTop: 12, fontSize: 14 }}>
-          {error}
-        </p>
+        <div role="alert" className="alert alert-error mt-4">
+          <span>{error}</span>
+        </div>
       )}
     </div>
   );

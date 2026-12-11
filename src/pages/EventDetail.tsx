@@ -1,13 +1,8 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
 import { get, list, runAction } from "../api/client.ts";
-import type {
-  VenueEvent,
-  ProgrammeItem,
-  Attendee,
-  EventSpace,
-} from "../api/types.ts";
-import { ActionButton, PageHeader, StatusBadge, Empty } from "../components/ui.tsx";
+import type { VenueEvent, ProgrammeItem, Attendee, EventSpace } from "../api/types.ts";
+import { ActionButton, Empty, PageHeader, StatusBadge } from "../components/ui.tsx";
 import { formatDatetime } from "../utils/time.ts";
 
 const eventTone: Record<string, string> = {
@@ -59,11 +54,7 @@ export default function EventDetail() {
     setBusy(true);
     setError("");
     try {
-      await runAction<VenueEvent>(
-        "events_event",
-        action,
-        event.id,
-      );
+      await runAction<VenueEvent>("events_event", action, event.id);
       const fresh = await get<VenueEvent>("events_event", event.id);
       setEvent(fresh);
     } catch (e) {
@@ -86,7 +77,13 @@ export default function EventDetail() {
     }
   }
 
-  if (!event) return <p>Loading…</p>;
+  if (!event) {
+    return (
+      <div className="flex justify-center py-16">
+        <span className="loading loading-spinner loading-lg text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -96,117 +93,80 @@ export default function EventDetail() {
       />
 
       {/* Event info */}
-      <div
-        style={{
-          background: "#fff",
-          borderRadius: 12,
-          border: "1px solid #e5e7eb",
-          padding: 24,
-          marginBottom: 20,
-        }}
-      >
-        <div style={{ display: "flex", gap: 32, flexWrap: "wrap", fontSize: 14 }}>
-          <div>
-            <span style={{ color: "#6b7280", fontWeight: 600 }}>Starts</span>
-            <div>{formatDatetime(event.starts_at)}</div>
-          </div>
-          <div>
-            <span style={{ color: "#6b7280", fontWeight: 600 }}>Ends</span>
-            <div>{formatDatetime(event.ends_at)}</div>
-          </div>
-          <div>
-            <span style={{ color: "#6b7280", fontWeight: 600 }}>Expected</span>
-            <div>{event.expected_people}</div>
-          </div>
-          <div>
-            <span style={{ color: "#6b7280", fontWeight: 600 }}>Arrived</span>
-            <div style={{ fontWeight: 700, color: "#059669" }}>
-              {event.arrived_people}
+      <div className="card bg-base-100 shadow-sm border border-base-200 mb-4">
+        <div className="card-body p-5">
+          <div className="flex flex-wrap gap-6 text-sm">
+            <div>
+              <p className="font-semibold text-base-content/60 text-xs uppercase tracking-wide">Starts</p>
+              <p className="mt-0.5">{formatDatetime(event.starts_at)}</p>
+            </div>
+            <div>
+              <p className="font-semibold text-base-content/60 text-xs uppercase tracking-wide">Ends</p>
+              <p className="mt-0.5">{formatDatetime(event.ends_at)}</p>
+            </div>
+            <div>
+              <p className="font-semibold text-base-content/60 text-xs uppercase tracking-wide">Expected</p>
+              <p className="mt-0.5 text-lg font-bold">{event.expected_people}</p>
+            </div>
+            <div>
+              <p className="font-semibold text-base-content/60 text-xs uppercase tracking-wide">Arrived</p>
+              <p className="mt-0.5 text-lg font-bold text-success">{event.arrived_people}</p>
             </div>
           </div>
+          {event.notes && (
+            <p className="text-sm text-base-content/70 whitespace-pre-wrap mt-3 pt-3 border-t border-base-200">
+              {event.notes}
+            </p>
+          )}
         </div>
-        {event.notes && (
-          <p style={{ marginTop: 12, color: "#6b7280", whiteSpace: "pre-wrap" }}>
-            {event.notes}
-          </p>
-        )}
       </div>
 
       {/* Actions */}
-      <div style={{ display: "flex", gap: 10, marginBottom: 24 }}>
+      <div className="flex flex-wrap gap-2 mb-6">
         {event.state === "draft" && (
           <>
-            <ActionButton onClick={() => act("announce")} disabled={busy}>
-              Announce
-            </ActionButton>
-            <ActionButton
-              onClick={() => act("cancel_draft")}
-              variant="danger"
-              disabled={busy}
-            >
+            <ActionButton onClick={() => act("announce")} disabled={busy}>Announce</ActionButton>
+            <ActionButton onClick={() => act("cancel_draft")} variant="danger" disabled={busy}>
               Cancel Event
             </ActionButton>
           </>
         )}
         {event.state === "announced" && (
           <>
-            <ActionButton onClick={() => act("mark_done")} disabled={busy}>
-              Mark Done
-            </ActionButton>
-            <ActionButton
-              onClick={() => act("cancel_announced")}
-              variant="danger"
-              disabled={busy}
-            >
+            <ActionButton onClick={() => act("mark_done")} disabled={busy}>Mark Done</ActionButton>
+            <ActionButton onClick={() => act("cancel_announced")} variant="danger" disabled={busy}>
               Cancel Event
             </ActionButton>
           </>
         )}
-        <ActionButton onClick={() => nav("/events")} variant="secondary">
-          ← Back
-        </ActionButton>
+        <ActionButton onClick={() => nav("/events")} variant="secondary">← Back</ActionButton>
       </div>
 
       {error && (
-        <p style={{ color: "#ef4444", marginBottom: 16, fontSize: 14 }}>
-          {error}
-        </p>
+        <div role="alert" className="alert alert-error mb-4">
+          <span>{error}</span>
+        </div>
       )}
 
       {/* Programme */}
-      <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 12px" }}>
+      <h2 className="text-xs font-semibold uppercase tracking-widest text-base-content/50 mb-3">
         Programme
-      </h3>
+      </h2>
       {programme.length === 0 ? (
         <Empty message="No programme items yet." />
       ) : (
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 6,
-            marginBottom: 28,
-          }}
-        >
+        <div className="flex flex-col gap-2 mb-6">
           {programme.map((p) => (
             <div
               key={p.id}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                padding: "10px 16px",
-                background: "#fff",
-                borderRadius: 8,
-                border: "1px solid #e5e7eb",
-                fontSize: 14,
-              }}
+              className="flex justify-between items-center p-3 bg-base-100 rounded-box border border-base-200 text-sm"
             >
               <div>
-                <strong>{p.title}</strong> — {p.presenter_name}
+                <span className="font-semibold">{p.title}</span>
+                <span className="text-base-content/60 ml-2">— {p.presenter_name}</span>
               </div>
-              <span style={{ color: "#6b7280" }}>
-                {spaces.get(p.space_id) ?? "—"} ·{" "}
-                {formatDatetime(p.starts_at)}–{formatDatetime(p.ends_at)}
+              <span className="text-base-content/60 text-xs shrink-0 ml-4">
+                {spaces.get(p.space_id) ?? "—"} · {formatDatetime(p.starts_at)}
               </span>
             </div>
           ))}
@@ -214,46 +174,35 @@ export default function EventDetail() {
       )}
 
       {/* Attendees */}
-      <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 12px" }}>
+      <h2 className="text-xs font-semibold uppercase tracking-widest text-base-content/50 mb-3">
         Attendees ({attendees.length})
-      </h3>
+      </h2>
       {attendees.length === 0 ? (
         <Empty message="No attendees yet." />
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <div className="flex flex-col gap-2">
           {attendees.map((a) => (
             <div
               key={a.id}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                padding: "10px 16px",
-                background: "#fff",
-                borderRadius: 8,
-                border: "1px solid #e5e7eb",
-                fontSize: 14,
-              }}
+              className={`flex justify-between items-center p-3 bg-base-100 rounded-box border text-sm transition-colors ${
+                a.state === "checked_in"
+                  ? "border-success/40 bg-success/5"
+                  : "border-base-200"
+              }`}
             >
               <div>
-                <strong>{a.name}</strong>
+                <span className="font-semibold">{a.name}</span>
                 {a.party_size > 1 && (
-                  <span style={{ color: "#6b7280", marginLeft: 6 }}>
-                    +{a.party_size - 1}
-                  </span>
+                  <span className="text-base-content/60 ml-2">+{a.party_size - 1}</span>
                 )}
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div className="flex items-center gap-2">
                 <StatusBadge
                   label={a.state.replace("_", " ")}
                   tone={attendeeTone[a.state]}
                 />
                 {a.state === "expected" && (
-                  <ActionButton
-                    onClick={() => checkIn(a.id)}
-                    disabled={busy}
-                    style={{ padding: "4px 12px", fontSize: 12 }}
-                  >
+                  <ActionButton onClick={() => checkIn(a.id)} disabled={busy} size="sm">
                     Check in
                   </ActionButton>
                 )}

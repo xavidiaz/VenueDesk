@@ -26,9 +26,13 @@ export default function Home() {
   useEffect(() => {
     list<Booking>("venue_bookings_booking", {
       filter: [{ field: "state", op: "ne", value: "cancelled" }],
-      order: [{ field: "day", dir: "asc" }, { field: "start_minute", dir: "asc" }],
+      order: [
+        { field: "day", dir: "asc" },
+        { field: "start_minute", dir: "asc" },
+      ],
       limit: 5,
     }).then(setBookings);
+
     list<VenueEvent>("events_event", {
       filter: [
         { field: "state", op: "ne", value: "cancelled" },
@@ -41,88 +45,45 @@ export default function Home() {
 
   return (
     <div>
-      <h1 style={{ fontSize: 26, fontWeight: 800, margin: "0 0 8px" }}>
-        Welcome to VenueDesk
-      </h1>
-      <p style={{ color: "#6b7280", margin: "0 0 28px", fontSize: 15 }}>
+      <h1 className="text-3xl font-bold tracking-tight">Welcome</h1>
+      <p className="text-base-content/60 mt-1 mb-7">
         Manage your bookings, events and door — all in one place.
       </p>
 
-      {/* Quick actions — ~5, as Mikael recommended */}
-      <div
-        style={{
-          display: "flex",
-          gap: 12,
-          flexWrap: "wrap",
-          marginBottom: 36,
-        }}
-      >
-        <QuickAction
-          icon="🎤"
-          label="New Booking"
-          onClick={() => nav("/bookings/new")}
-          color="#6366f1"
-        />
-        <QuickAction
-          icon="📅"
-          label="New Event"
-          onClick={() => nav("/events/new")}
-          color="#8b5cf6"
-        />
-        <QuickAction
-          icon="🚪"
-          label="Door Check-in"
-          onClick={() => nav("/door")}
-          color="#10b981"
-        />
-        <QuickAction
-          icon="📋"
-          label="All Bookings"
-          onClick={() => nav("/bookings")}
-          color="#f59e0b"
-        />
-        <QuickAction
-          icon="🎪"
-          label="All Events"
-          onClick={() => nav("/events")}
-          color="#ef4444"
-        />
+      {/* Quick actions */}
+      <div className="flex flex-wrap gap-3 mb-8">
+        <QuickAction icon="🎤" label="New Booking" onClick={() => nav("/bookings/new")} />
+        <QuickAction icon="📅" label="New Event" onClick={() => nav("/events/new")} />
+        <QuickAction icon="🚪" label="Door Check-in" onClick={() => nav("/door")} />
+        <QuickAction icon="📋" label="All Bookings" onClick={() => nav("/bookings")} />
+        <QuickAction icon="🎪" label="All Events" onClick={() => nav("/events")} />
       </div>
 
       {/* Upcoming bookings */}
-      <section style={{ marginBottom: 32 }}>
-        <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 12px" }}>
+      <section className="mb-8">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-base-content/50 mb-3">
           Upcoming bookings
-        </h3>
+        </h2>
         {bookings.length === 0 ? (
-          <p style={{ color: "#9ca3af", fontSize: 14 }}>
-            No upcoming bookings.
-          </p>
+          <p className="text-sm text-base-content/50 py-4">No upcoming bookings.</p>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className="flex flex-col gap-2">
             {bookings.map((b) => (
               <div
                 key={b.id}
                 onClick={() => nav(`/bookings/${b.id}`)}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  padding: "12px 16px",
-                  background: "#fff",
-                  borderRadius: 10,
-                  border: "1px solid #e5e7eb",
-                  cursor: "pointer",
-                }}
+                className="card card-side bg-base-100 border border-base-200 hover:border-primary/40 hover:shadow-md transition-all cursor-pointer"
               >
-                <div>
-                  <strong>{b.performer_name}</strong>
-                  <span style={{ color: "#6b7280", marginLeft: 8, fontSize: 13 }}>
-                    {formatDate(b.day)} · {minutesToTime(b.start_minute)}–
-                    {minutesToTime(b.end_minute)}
-                  </span>
+                <div className="card-body p-4 flex-row items-center justify-between gap-4">
+                  <div>
+                    <p className="font-semibold leading-tight">{b.performer_name}</p>
+                    <p className="text-xs text-base-content/60 mt-0.5">
+                      {formatDate(b.day)} · {minutesToTime(b.start_minute)}–
+                      {minutesToTime(b.end_minute)}
+                    </p>
+                  </div>
+                  <StatusBadge label={b.state} tone={bookingTone[b.state]} />
                 </div>
-                <StatusBadge label={b.state} tone={bookingTone[b.state]} />
               </div>
             ))}
           </div>
@@ -131,39 +92,32 @@ export default function Home() {
 
       {/* Upcoming events */}
       <section>
-        <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 12px" }}>
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-base-content/50 mb-3">
           Upcoming events
-        </h3>
+        </h2>
         {events.length === 0 ? (
-          <p style={{ color: "#9ca3af", fontSize: 14 }}>No upcoming events.</p>
+          <p className="text-sm text-base-content/50 py-4">No upcoming events.</p>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className="flex flex-col gap-2">
             {events.map((e) => (
               <div
                 key={e.id}
                 onClick={() => nav(`/events/${e.id}`)}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  padding: "12px 16px",
-                  background: "#fff",
-                  borderRadius: 10,
-                  border: "1px solid #e5e7eb",
-                  cursor: "pointer",
-                }}
+                className="card card-side bg-base-100 border border-base-200 hover:border-primary/40 hover:shadow-md transition-all cursor-pointer"
               >
-                <div>
-                  <strong>{e.name}</strong>
-                  <span style={{ color: "#6b7280", marginLeft: 8, fontSize: 13 }}>
-                    {formatDatetime(e.starts_at)}
-                  </span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 13, color: "#6b7280" }}>
-                    {e.arrived_people}/{e.expected_people}
-                  </span>
-                  <StatusBadge label={e.state} tone={eventTone[e.state]} />
+                <div className="card-body p-4 flex-row items-center justify-between gap-4">
+                  <div>
+                    <p className="font-semibold leading-tight">{e.name}</p>
+                    <p className="text-xs text-base-content/60 mt-0.5">
+                      {formatDatetime(e.starts_at)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-xs text-base-content/60">
+                      {e.arrived_people}/{e.expected_people}
+                    </span>
+                    <StatusBadge label={e.state} tone={eventTone[e.state]} />
+                  </div>
                 </div>
               </div>
             ))}

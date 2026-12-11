@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { create, list } from "../api/client.ts";
 import type { EventCategory, VenueEvent } from "../api/types.ts";
-import { ActionButton, PageHeader } from "../components/ui.tsx";
+import { ActionButton, Field, PageHeader } from "../components/ui.tsx";
 
 export default function EventNew() {
   const nav = useNavigate();
@@ -23,27 +23,24 @@ export default function EventNew() {
       filter: [{ field: "active", op: "eq", value: true }],
     }).then((rows) => {
       setCategories(rows);
-      if (rows.length > 0 && !categoryId) setCategoryId(rows[0].id);
+      if (rows.length > 0) setCategoryId(rows[0].id);
     });
-    const today = new Date().toISOString().slice(0, 10);
-    setStartsDate(today);
-    setEndsDate(today);
+    const t = new Date().toISOString().slice(0, 10);
+    setStartsDate(t);
+    setEndsDate(t);
   }, []);
 
   async function submit() {
     setBusy(true);
     setError("");
     try {
-      const starts_at = `${startsDate}T${startsTime}:00Z`;
-      const ends_at = `${endsDate}T${endsTime}:00Z`;
       const fields: Record<string, unknown> = {
         name,
         category_id: categoryId,
-        starts_at,
-        ends_at,
+        starts_at: `${startsDate}T${startsTime}:00Z`,
+        ends_at: `${endsDate}T${endsTime}:00Z`,
       };
       if (notes) fields.notes = notes;
-
       const created = await create<VenueEvent>("events_event", fields);
       nav(`/events/${created.id}`);
     } catch (e) {
@@ -53,50 +50,26 @@ export default function EventNew() {
     }
   }
 
-  const fieldStyle = {
-    width: "100%",
-    padding: "8px 12px",
-    borderRadius: 8,
-    border: "1px solid #d1d5db",
-    fontSize: 14,
-    boxSizing: "border-box" as const,
-  };
-  const labelStyle = {
-    display: "block",
-    marginBottom: 4,
-    fontSize: 13,
-    fontWeight: 600 as const,
-    color: "#374151",
-  };
-
   return (
     <div>
       <PageHeader title="New Event" />
-      <div
-        style={{
-          background: "#fff",
-          borderRadius: 12,
-          border: "1px solid #e5e7eb",
-          padding: 24,
-          maxWidth: 480,
-        }}
-      >
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div>
-            <label style={labelStyle}>Event name *</label>
+
+      <div className="card bg-base-100 shadow-sm border border-base-200 max-w-lg">
+        <div className="card-body p-5 gap-4">
+          <Field label="Event name *">
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              style={fieldStyle}
+              className="input input-bordered w-full"
               placeholder="Rust for beginners"
             />
-          </div>
-          <div>
-            <label style={labelStyle}>Category *</label>
+          </Field>
+
+          <Field label="Category *">
             <select
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
-              style={fieldStyle}
+              className="select select-bordered w-full"
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -104,70 +77,73 @@ export default function EventNew() {
                 </option>
               ))}
             </select>
-          </div>
-          <div style={{ display: "flex", gap: 12 }}>
-            <div style={{ flex: 1 }}>
-              <label style={labelStyle}>Start date *</label>
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Start date *">
               <input
                 value={startsDate}
                 onChange={(e) => setStartsDate(e.target.value)}
-                style={fieldStyle}
+                className="input input-bordered w-full"
                 type="date"
               />
-            </div>
-            <div style={{ flex: 1 }}>
-              <label style={labelStyle}>Start time *</label>
+            </Field>
+            <Field label="Start time *">
               <input
                 value={startsTime}
                 onChange={(e) => setStartsTime(e.target.value)}
-                style={fieldStyle}
+                className="input input-bordered w-full"
                 type="time"
               />
-            </div>
+            </Field>
           </div>
-          <div style={{ display: "flex", gap: 12 }}>
-            <div style={{ flex: 1 }}>
-              <label style={labelStyle}>End date *</label>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="End date *">
               <input
                 value={endsDate}
                 onChange={(e) => setEndsDate(e.target.value)}
-                style={fieldStyle}
+                className="input input-bordered w-full"
                 type="date"
               />
-            </div>
-            <div style={{ flex: 1 }}>
-              <label style={labelStyle}>End time *</label>
+            </Field>
+            <Field label="End time *">
               <input
                 value={endsTime}
                 onChange={(e) => setEndsTime(e.target.value)}
-                style={fieldStyle}
+                className="input input-bordered w-full"
                 type="time"
               />
-            </div>
+            </Field>
           </div>
-          <div>
-            <label style={labelStyle}>Notes</label>
+
+          <Field label="Notes">
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              style={{ ...fieldStyle, minHeight: 60, resize: "vertical" }}
+              className="textarea textarea-bordered w-full"
+              rows={3}
             />
+          </Field>
+
+          {error && (
+            <div role="alert" className="alert alert-error">
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div className="flex gap-2 pt-1">
+            <ActionButton onClick={submit} disabled={busy}>
+              {busy ? (
+                <span className="loading loading-spinner loading-xs" />
+              ) : (
+                "Create Event"
+              )}
+            </ActionButton>
+            <ActionButton onClick={() => nav("/events")} variant="secondary">
+              Cancel
+            </ActionButton>
           </div>
-        </div>
-
-        {error && (
-          <p style={{ color: "#ef4444", marginTop: 12, fontSize: 14 }}>
-            {error}
-          </p>
-        )}
-
-        <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-          <ActionButton onClick={submit} disabled={busy}>
-            Create Event
-          </ActionButton>
-          <ActionButton onClick={() => nav("/events")} variant="secondary">
-            Cancel
-          </ActionButton>
         </div>
       </div>
     </div>
