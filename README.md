@@ -2,6 +2,8 @@
 
 End-user client app for venue booking and event management, powered by [OBOP](https://github.com/SpaceCorps/obop) as the backend.
 
+**Live demo:** https://venuedesk.lab.xavidiaz.com (resets to demo data every night)
+
 Built with React + Vite+ (viteplus.dev), served as static files. OBOP handles all data, rules and permissions — this app is a pure front end that calls `POST /api/{model}/{command}`.
 
 ## What it does
@@ -18,8 +20,10 @@ Uses two OBOP modules: **Venue Bookings** (`venue_bookings`) and **Events** (`ev
 ## Quick start (local development)
 
 ```sh
-# 1. In the obop repo: install the two modules and start the server
-target/debug/obop modules install packages/venue_bookings.toml packages/events.toml
+# 1. In the obop repo: build, install the two modules and start the server
+cargo build
+target/debug/obop modules install packages/venue_bookings.toml
+target/debug/obop modules install packages/events.toml
 target/debug/obop serve --dev-auth --addr 127.0.0.1:8080
 
 # 2. In this repo: start the dev server (proxies /api to OBOP)
@@ -28,26 +32,38 @@ vp dev
 # → opens at http://localhost:5173
 ```
 
-The Vite dev server proxies `/api` requests to `http://127.0.0.1:8080`, so no CORS issues and no token in the client bundle. `--dev-auth` provides fixed tokens (`dev-admin`, `dev-sales`, `dev-agent`) on localhost.
+The Vite dev server proxies `/api` requests to `http://127.0.0.1:8080`, so no CORS issues and no token needed in the client bundle. `--dev-auth` provides fixed tokens (`dev-admin`, `dev-sales`, `dev-agent`) on localhost.
+
+For more realistic testing, create a user with only the production groups:
+
+```sh
+echo "test-password" | target/debug/obop admin create venuedesk \
+  --groups venue_bookings.booker,venue_bookings.manager,events.door,events.manager
+```
 
 ## Production
 
-In production, `VITE_OBOP_URL` and `VITE_OBOP_TOKEN` are both empty. The built app calls `/api/...` on its own origin, and nginx (or another reverse proxy) forwards those requests to the OBOP instance with the real bearer token added as a header. The token never appears in the client bundle.
+- **Deploy:** push to `master` → live at https://venuedesk.lab.xavidiaz.com in ~5 minutes.
+- **Proxy:** nginx forwards only `POST /api/(venue_bookings_*|events_*)/command` to OBOP. All other API paths get 403. The proxy adds the bearer token — it never appears in the client bundle.
+- **Identity:** one shared OBOP person account (`venuedesk`) with four groups: `venue_bookings.booker`, `venue_bookings.manager`, `events.door`, `events.manager`. No login, no per-visitor identity.
+- **Data:** OBOP runs in memory. Resets to demo data at 04:00 daily and on each OBOP image deploy. Nothing visitors enter is permanent.
+- **OBOP version:** built daily from SpaceCorps/obop `main`. An upstream change can reach production within a day without a VenueDesk push.
+- **Don't change:** `Dockerfile`, `deploy/`, `.github/workflows/` — they belong to the deployment.
 
 ## Configuration
 
 | Variable | Default | What |
 |---|---|---|
-| `VITE_OBOP_URL` | `""` (empty) | OBOP instance URL. Empty = same origin (production). Set to `http://127.0.0.1:8080` for direct access without the dev proxy. |
-| `VITE_OBOP_TOKEN` | `""` (empty) | Bearer token. Empty = no Authorization header (proxy adds it). Set only for local testing without a proxy. |
+| `VITE_OBOP_URL` | `""` (empty) | OBOP instance URL. Empty = same origin (production). |
+| `VITE_OBOP_TOKEN` | `""` (empty) | Bearer token. Empty = no Authorization header (proxy adds it). |
+
+Both are empty in production. Set them only for local testing without the Vite proxy.
 
 ## Build for production
 
 ```sh
 pnpm run build   # outputs to dist/
 ```
-
-Serve `dist/` as static files. The Dockerfile builds with empty env vars and runs on unprivileged nginx.
 
 ## Stack
 
