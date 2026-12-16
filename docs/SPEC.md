@@ -160,6 +160,17 @@ src/
 - Server errors displayed to the user as-is (validation messages are user-facing).
 - No global state management; each page fetches data on mount.
 
+### 3.7 Development workflow
+
+For every story:
+
+1. **Write tests first** — define the expected behaviour as failing tests before writing implementation code.
+2. **Implement** — write the minimum code to make the tests pass.
+3. **Verify** — run the tests, check the build, test manually in the browser.
+4. **Commit** — one commit per story with `Closes #N` in the message body.
+
+Tests live next to the code they test (`*.test.tsx`). Use Vitest + `@testing-library/react` for component tests.
+
 ---
 
 ## 4. Module: Venue Bookings (`venue_bookings`)
