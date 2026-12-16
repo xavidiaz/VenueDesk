@@ -6,7 +6,6 @@
  * origin and nginx proxies it to OBOP with the real token added.
  */
 
-const BASE = import.meta.env.VITE_OBOP_URL ?? "";
 
 /** Runtime session token set by the auth flow. */
 let sessionToken: string | null = null;
@@ -91,7 +90,7 @@ async function post<T>(path: string, body: unknown = {}): Promise<T> {
   };
   const token = sessionToken || "";
 
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(path, {
     method: "POST",
     headers,
     body: JSON.stringify(body),
