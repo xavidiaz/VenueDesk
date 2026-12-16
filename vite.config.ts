@@ -21,7 +21,12 @@ export default defineConfig({
   plugins: [tailwindcss(), lazyPlugins(() => [react()])],
   server: {
     proxy: {
-      "/api": { target: "http://127.0.0.1:8080", changeOrigin: true },
+      // obop's API. In the venuedesk pod: http://berth-host:18080 (set in
+      // the pod's env); elsewhere obop on the same machine.
+      "/api": {
+        target: process.env.OBOP_API_URL ?? "http://127.0.0.1:8080",
+        changeOrigin: true,
+      },
     },
   },
 });
