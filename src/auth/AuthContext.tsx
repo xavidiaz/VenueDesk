@@ -21,7 +21,6 @@ interface AuthContextValue extends AuthState {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const BASE = import.meta.env.VITE_OBOP_URL ?? "";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({
@@ -43,24 +42,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // In dev without a session, this 401s → login screen appears.
   useEffect(() => {
     if (state.needsLogin !== null) return;
-    fetch(`${BASE}/api/venue_bookings_stage/list`, {
+    // Always probe relative — the Vite proxy or nginx handles routing.
+    // Never use BASE here: it may point to an unreachable address.
+    fetch("/api/venue_bookings_stage/list", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: "{}",
     }).then((res) => {
-      if (res.status === 401) {
-        setState({ needsLogin: true, username: null });
-      } else {
-        setState((s) => ({ ...s, needsLogin: false }));
-      }
+      setState({ needsLogin: res.status === 401, username: null });
     }).catch(() => {
-      // Network error — assume no login needed (production or server down)
-      setState((s) => ({ ...s, needsLogin: false }));
+      // Network error (unreachable, CORS, etc.) — show login screen.
+      setState({ needsLogin: true, username: null });
     });
   }, [state.needsLogin]);
 
   const login = useCallback(async (username: string, password: string) => {
-    const res = await fetch(`${BASE}/api/auth/login`, {
+    const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, password }),
