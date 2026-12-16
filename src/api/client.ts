@@ -7,7 +7,16 @@
  */
 
 const BASE = import.meta.env.VITE_OBOP_URL ?? "";
-const TOKEN = import.meta.env.VITE_OBOP_TOKEN ?? "";
+const ENV_TOKEN = import.meta.env.VITE_OBOP_TOKEN ?? "";
+
+/** Runtime session token set by the auth flow. */
+let sessionToken: string | null = null;
+
+/** Called by AuthContext to store/clear the session token. */
+export function setSessionToken(token: string | null): void {
+  sessionToken = token;
+}
+
 
 // ── Filter and order types ──────────────────────────────────────────────────
 
@@ -76,7 +85,7 @@ async function post<T>(path: string, body: unknown = {}): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
-  if (TOKEN) headers["Authorization"] = `Bearer ${TOKEN}`;
+  const token = ENV_TOKEN || sessionToken || "";
 
   const res = await fetch(`${BASE}${path}`, {
     method: "POST",
