@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route } from "react-router";
+import { AuthProvider, useAuth } from "./auth/AuthContext.tsx";
+import LoginScreen from "./auth/LoginScreen.tsx";
 import Layout from "./Layout.tsx";
 import Home from "./pages/Home.tsx";
 import BookingsList from "./pages/BookingsList.tsx";
@@ -12,8 +14,12 @@ import EventNew from "./pages/EventNew.tsx";
 import Door from "./pages/Door.tsx";
 import "./index.css";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
+function App() {
+  const { token } = useAuth();
+
+  if (!token) return <LoginScreen />;
+
+  return (
     <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
@@ -28,5 +34,13 @@ createRoot(document.getElementById("root")!).render(
         </Route>
       </Routes>
     </BrowserRouter>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <AuthProvider>
+      <App />
+    </AuthProvider>
   </StrictMode>,
 );
