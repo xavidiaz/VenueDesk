@@ -308,6 +308,60 @@ Booking info card (stage name, date, time, performer contact, notes). State-cond
 | Booking edit form | — Not specified in package |
 | Stage management UI (CRUD) | — Admin-tier, managed via back office |
 
+### 4.8 Stories
+
+#### VB-1: Client-side validation hint for `ends_after_start`
+
+**As a** booker creating or editing a booking,
+**I want** the form to warn me when the end time is before the start time,
+**so that** I can fix it before submitting instead of getting a server error.
+
+**Acceptance criteria:**
+1. When `end_minute <= start_minute`, the end time field shows an inline error: "End time must be after start time."
+2. The submit button is disabled while the validation fails.
+3. The hint appears on change, not only on submit.
+4. Server-side validation remains the authority — the client hint is advisory.
+
+**Priority:** Low
+**Issue:** [#2](https://github.com/xavidiaz/VenueDesk/issues/2)
+
+---
+
+#### VB-2: Client-side validation hint for `no_double_booking`
+
+**As a** booker creating a booking,
+**I want** to see a warning if the stage is already booked at the chosen time,
+**so that** I can pick another time or stage without a round-trip error.
+
+**Acceptance criteria:**
+1. After the user selects a stage, date, start and end time, the form checks existing bookings for that stage and day.
+2. If an overlap with a non-cancelled booking is detected, an inline warning is shown: "This stage is already booked at that time."
+3. The check calls `list("venue_bookings_booking", { filter: [stage_id, day, state ≠ cancelled] })` and compares time ranges client-side.
+4. The warning does not block submission — the server is the authority.
+
+**Priority:** Low
+**Issue:** [#3](https://github.com/xavidiaz/VenueDesk/issues/3)
+
+---
+
+#### VB-3: Login screen (dev-only auth gate)
+
+**As a** developer testing VenueDesk against a real OBOP instance (without `--dev-auth`),
+**I want** a login screen that accepts username and password,
+**so that** I can authenticate and use the app without fixed tokens.
+
+**Acceptance criteria:**
+1. When `VITE_OBOP_TOKEN` is empty and no session exists, the app shows a login form instead of the main UI.
+2. The form calls `POST /api/auth/login` with `{ username, password }`. On success, the token is stored in memory and used for all API calls.
+3. On auth failure, the form shows an error message.
+4. A Sign out button clears the token and returns to the login screen.
+5. If `VITE_OBOP_TOKEN` is set, the login screen is skipped.
+6. Production is unaffected.
+
+**Priority:** High — blocks local testing with real accounts.
+**Issue:** [#1](https://github.com/xavidiaz/VenueDesk/issues/1)
+**Branch:** `1-local-dev-login`
+
 ---
 
 ## 5. Module: Events (`events`)
