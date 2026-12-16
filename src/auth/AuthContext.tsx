@@ -3,9 +3,10 @@ import {
   useContext,
   useState,
   useCallback,
+  useEffect,
   type ReactNode,
 } from "react";
-import { setSessionToken } from "../api/client.ts";
+import { setSessionToken, setAuthErrorHandler } from "../api/client.ts";
 
 interface AuthState {
   token: string | null;
@@ -26,12 +27,22 @@ const BASE = import.meta.env.VITE_OBOP_URL ?? "";
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>(() => {
     if (ENV_TOKEN) {
-      // Static token from env — no login needed.
       setSessionToken(ENV_TOKEN);
       return { token: ENV_TOKEN, username: "env" };
     }
     return { token: null, username: null };
   });
+
+  // On 401 from any API call, clear the token and show login screen.
+  // This handles: expired sessions AND env tokens that don't work
+  // (e.g. dev-admin against OBOP without --dev-auth).
+  useEffect(() => {
+    setAuthErrorHandler(() => {
+      setSessionToken(null);
+      setState({ token: null, username: null });
+    });
+    return () => setAuthErrorHandler(null);
+  }, []);
 
   const login = useCallback(async (username: string, password: string) => {
     const res = await fetch(`${BASE}/api/auth/login`, {
