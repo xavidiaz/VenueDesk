@@ -9,7 +9,8 @@ import {
 import { setSessionToken, setAuthErrorHandler } from "../api/client.ts";
 
 interface AuthState {
-  token: string | null;
+  /** null = not yet determined, true = must log in, false = authenticated */
+  needsLogin: boolean | null;
   username: string | null;
 }
 
@@ -20,29 +21,43 @@ interface AuthContextValue extends AuthState {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-/** Static env token — when set, skip login entirely. */
-const ENV_TOKEN = import.meta.env.VITE_OBOP_TOKEN ?? "";
 const BASE = import.meta.env.VITE_OBOP_URL ?? "";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>(() => {
-    if (ENV_TOKEN) {
-      setSessionToken(ENV_TOKEN);
-      return { token: ENV_TOKEN, username: "env" };
-    }
-    return { token: null, username: null };
+  const [state, setState] = useState<AuthState>({
+    needsLogin: null, // unknown until first API call
+    username: null,
   });
 
-  // On 401 from any API call, clear the token and show login screen.
-  // This handles: expired sessions AND env tokens that don't work
-  // (e.g. dev-admin against OBOP without --dev-auth).
+  // Register 401 handler: any API call that gets 401 triggers login screen.
   useEffect(() => {
     setAuthErrorHandler(() => {
       setSessionToken(null);
-      setState({ token: null, username: null });
+      setState({ needsLogin: true, username: null });
     });
     return () => setAuthErrorHandler(null);
   }, []);
+
+  // On mount, probe whether auth is needed by making a lightweight API call.
+  // In production the proxy adds the token, so this succeeds → no login screen.
+  // In dev without a session, this 401s → login screen appears.
+  useEffect(() => {
+    if (state.needsLogin !== null) return;
+    fetch(`${BASE}/api/venue_bookings_stage/list`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    }).then((res) => {
+      if (res.status === 401) {
+        setState({ needsLogin: true, username: null });
+      } else {
+        setState((s) => ({ ...s, needsLogin: false }));
+      }
+    }).catch(() => {
+      // Network error — assume no login needed (production or server down)
+      setState((s) => ({ ...s, needsLogin: false }));
+    });
+  }, [state.needsLogin]);
 
   const login = useCallback(async (username: string, password: string) => {
     const res = await fetch(`${BASE}/api/auth/login`, {
@@ -67,12 +82,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     setSessionToken(data.token);
-    setState({ token: data.token, username });
+    setState({ needsLogin: false, username });
   }, []);
 
   const logout = useCallback(() => {
     setSessionToken(null);
-    setState({ token: null, username: null });
+    setState({ needsLogin: true, username: null });
   }, []);
 
   return (

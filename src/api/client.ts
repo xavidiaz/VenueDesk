@@ -7,7 +7,6 @@
  */
 
 const BASE = import.meta.env.VITE_OBOP_URL ?? "";
-const ENV_TOKEN = import.meta.env.VITE_OBOP_TOKEN ?? "";
 
 /** Runtime session token set by the auth flow. */
 let sessionToken: string | null = null;
@@ -90,8 +89,7 @@ async function post<T>(path: string, body: unknown = {}): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
-  const token = ENV_TOKEN || sessionToken || "";
-  if (token) headers["Authorization"] = `Bearer ${token}`;
+  const token = sessionToken || "";
 
   const res = await fetch(`${BASE}${path}`, {
     method: "POST",

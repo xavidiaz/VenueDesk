@@ -15,9 +15,17 @@ import Door from "./pages/Door.tsx";
 import "./index.css";
 
 function App() {
-  const { token } = useAuth();
+  const { needsLogin } = useAuth();
 
-  if (!token) return <LoginScreen />;
+  if (needsLogin === null) {
+    return (
+      <div className="min-h-screen bg-base-200 flex items-center justify-center">
+        <span className="loading loading-spinner loading-lg text-primary" />
+      </div>
+    );
+  }
+
+  if (needsLogin) return <LoginScreen />;
 
   return (
     <BrowserRouter>

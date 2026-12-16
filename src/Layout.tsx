@@ -40,12 +40,14 @@ export default function Layout() {
         </div>
 
         {/* Desktop sign-out */}
-        <div className="navbar-end hidden md:flex items-center gap-2">
-          <span className="text-sm text-base-content/60">{username}</span>
-          <button className="btn btn-ghost btn-sm" onClick={logout}>
-            Sign out
-          </button>
-        </div>
+        {username && (
+          <div className="navbar-end hidden md:flex items-center gap-2">
+            <span className="text-sm text-base-content/60">{username}</span>
+            <button className="btn btn-ghost btn-sm" onClick={logout}>
+              Sign out
+            </button>
+          </div>
+        )}
 
         {/* Mobile hamburger */}
         <div className="navbar-end md:hidden">
@@ -86,9 +88,11 @@ export default function Layout() {
               <li>
                 <NavLink to="/door">Door</NavLink>
               </li>
-              <li className="border-t border-base-300 mt-2 pt-2">
-                <button onClick={logout}>Sign out ({username})</button>
-              </li>
+              {username && (
+                <li className="border-t border-base-300 mt-2 pt-2">
+                  <button onClick={logout}>Sign out ({username})</button>
+                </li>
+              )}
             </ul>
           </div>
         </div>
