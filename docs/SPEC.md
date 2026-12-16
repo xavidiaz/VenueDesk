@@ -567,6 +567,8 @@ Dedicated check-in screen optimised for speed at the entrance.
 | Category management UI (CRUD) | — Admin-tier, managed via back office |
 | Space management UI (CRUD) | — Admin-tier, managed via back office |
 
+Stories for this module: [`docs/stories/EV-*.md`](stories/)
+
 ---
 
 ## 6. Cross-module status summary
