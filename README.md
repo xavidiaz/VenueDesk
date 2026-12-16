@@ -71,4 +71,15 @@ Both are empty in production. Set them only for local testing without the Vite p
 
 - React 19, TypeScript 7, Vite+ with pnpm
 - No backend code — static HTML/JS/CSS calling OBOP's REST API
-- Apache-2.0
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/SPEC.md](docs/SPEC.md) | Frontend specification: models, roles, screens, API surface, state flows |
+| [docs/stories/](docs/stories/) | User stories with acceptance criteria, linked to GitHub issues |
+| [PRODUCTION.md](PRODUCTION.md) | Production rules: deploy, proxy, identity, data resets |
+
+## Licence
+
+Apache-2.0
