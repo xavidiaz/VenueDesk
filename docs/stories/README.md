@@ -39,6 +39,7 @@ Stories organised by category. Each story has its own file with acceptance crite
 | VB-2 | [Client-side `no_double_booking` hint](VB-2-no-double-booking-hint.md) | venue-bookings | low | [#3](https://github.com/xavidiaz/VenueDesk/issues/3) |
 | EV-4 | [Programme item end time display](EV-4-programme-item-end-time.md) | events | low | [#4](https://github.com/xavidiaz/VenueDesk/issues/4) |
 | EV-5 | [Client-side `ends_after_start` hint for events](EV-5-event-ends-after-start-hint.md) | events | low | [#8](https://github.com/xavidiaz/VenueDesk/issues/8) |
+| EV-8 | [Bulk import attendees from CSV](EV-8-bulk-import-attendees.md) | events | medium | [#23](https://github.com/xavidiaz/VenueDesk/issues/23) |
 
 ## Edit/Update stories
 
@@ -62,6 +63,7 @@ Stories organised by category. Each story has its own file with acceptance crite
 | UX-6 | [Empty states with CTAs](UX-6-empty-states-cta.md) | low | [#19](https://github.com/xavidiaz/VenueDesk/issues/19) |
 | UX-7 | [Empty-select guards on create forms](UX-7-empty-select-guards.md) | low | [#20](https://github.com/xavidiaz/VenueDesk/issues/20) |
 | UX-9 | [Pagination on list pages](UX-9-pagination.md) | low | [#22](https://github.com/xavidiaz/VenueDesk/issues/22) |
+| UX-10 | [Handle denied (masked) fields](UX-10-denied-fields.md) | medium | [#24](https://github.com/xavidiaz/VenueDesk/issues/24) |
 
 ## Accessibility stories
 
