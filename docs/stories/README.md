@@ -71,3 +71,18 @@ Stories organised by category. Each story has its own file with acceptance crite
 |---|---|---|---|
 | A11Y-1 | [Keyboard-navigable list rows](A11Y-1-keyboard-nav.md) | medium | [#9](https://github.com/xavidiaz/VenueDesk/issues/9) |
 | A11Y-2 | [ARIA labels and roles](A11Y-2-aria-labels.md) | medium | [#12](https://github.com/xavidiaz/VenueDesk/issues/12) |
+
+## Reviewed but not added (from obop docs)
+
+OBOP capabilities reviewed against `docs/MODULES.md` and `docs/CONVENTIONS.md` and deemed out of scope for VenueDesk or better served elsewhere.
+
+| OBOP capability | Reason not added |
+|---|---|
+| **Record history / audit trail** | OBOP tracks field changes per record. Useful, but heavy for VenueDesk's scope — record history is better viewed in the [back office](https://obop-venuedesk.lab.xavidiaz.com). |
+| **`delete` command** | Records can be deleted (not just cancelled). Cancel covers the user-facing use case; delete is destructive, needs approval, and is an admin action done through the back office. |
+| **`search` with cursor pagination** | OBOP's `search` returns `{ rows, total }` with an `after` cursor. UX-9 (pagination) covers this — using `search` instead of `list` is an implementation detail of that story. |
+| **`bulk_upsert` / `bulk_delete`** | Useful for data management but not a VenueDesk user need. Bulk import (EV-8) covers the main case. |
+| **Sequences / gapless numbering** | Not relevant — venue_bookings and events have no gapless number fields. |
+| **Custom fields (`x_*`)** | OBOP supports user-defined fields. VenueDesk is a fixed-schema app; custom fields are managed through the back office. |
+| **Multi-company / branch** | VenueDesk serves one venue. Multi-company is an OBOP platform feature, not a frontend concern. |
+| **Ref filters already working** | Stage and category selects already filter by `active = true` per the package's `ref_filter`. No story needed. |
