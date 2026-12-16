@@ -3,6 +3,7 @@
 - **Module:** Events (`events`)
 - **Spec:** [SPEC.md §5.5](../SPEC.md#55-validation-rules)
 - **Priority:** Low
+- **Issue:** [#8](https://github.com/xavidiaz/VenueDesk/issues/8)
 
 ## Story
 

@@ -3,6 +3,7 @@
 - **Module:** Events (`events`)
 - **Spec:** [SPEC.md §5.2](../SPEC.md#event-events_event)
 - **Priority:** Medium
+- **Issue:** [#14](https://github.com/xavidiaz/VenueDesk/issues/14)
 
 ## Story
 

@@ -3,6 +3,7 @@
 - **Module:** Venue Bookings (`venue_bookings`)
 - **Spec:** [SPEC.md §4.2](../SPEC.md#booking-venue_bookings_booking)
 - **Priority:** Medium
+- **Issue:** [#11](https://github.com/xavidiaz/VenueDesk/issues/11)
 
 ## Story
 

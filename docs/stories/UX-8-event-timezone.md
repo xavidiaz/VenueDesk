@@ -2,6 +2,7 @@
 
 - **Module:** Events (`events`)
 - **Priority:** Medium
+- **Issue:** [#21](https://github.com/xavidiaz/VenueDesk/issues/21)
 
 ## Story
 

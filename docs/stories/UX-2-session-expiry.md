@@ -3,6 +3,7 @@
 - **Module:** Common
 - **Spec:** [SPEC.md §2](../SPEC.md#2-authentication-and-access-gate)
 - **Priority:** High
+- **Issue:** [#13](https://github.com/xavidiaz/VenueDesk/issues/13)
 
 ## Story
 

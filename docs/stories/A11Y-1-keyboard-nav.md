@@ -2,6 +2,7 @@
 
 - **Module:** Common
 - **Priority:** Medium
+- **Issue:** [#9](https://github.com/xavidiaz/VenueDesk/issues/9)
 
 ## Story
 
