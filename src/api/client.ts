@@ -6,8 +6,20 @@
  * origin and nginx proxies it to OBOP with the real token added.
  */
 
-const BASE = import.meta.env.VITE_OBOP_URL ?? "";
-const TOKEN = import.meta.env.VITE_OBOP_TOKEN ?? "";
+
+/** Runtime session token set by the auth flow. */
+let sessionToken: string | null = null;
+
+export function setSessionToken(token: string | null): void {
+  sessionToken = token;
+}
+
+/** Called by AuthContext so the client can trigger logout on 401. */
+let onAuthError: (() => void) | null = null;
+export function setAuthErrorHandler(handler: (() => void) | null): void {
+  onAuthError = handler;
+}
+
 
 // ── Filter and order types ──────────────────────────────────────────────────
 
@@ -76,15 +88,19 @@ async function post<T>(path: string, body: unknown = {}): Promise<T> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
-  if (TOKEN) headers["Authorization"] = `Bearer ${TOKEN}`;
+  const token = sessionToken || "";
 
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await fetch(path, {
     method: "POST",
     headers,
     body: JSON.stringify(body),
   });
 
   if (!res.ok) {
+    if (res.status === 401 && onAuthError) {
+      onAuthError();
+      throw new ObopApiError(res.status, { error: "Session expired" });
+    }
     const err = (await res.json().catch(() => ({
       error: res.statusText,
     }))) as ApiError | ApprovalRequired;

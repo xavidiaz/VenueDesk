@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router";
+import { useAuth } from "./auth/AuthContext.tsx";
 
 function NavItem({ to, label }: { to: string; label: string }) {
   return (
@@ -15,6 +16,8 @@ function NavItem({ to, label }: { to: string; label: string }) {
 }
 
 export default function Layout() {
+  const { username, logout } = useAuth();
+
   return (
     <div className="min-h-screen bg-base-200">
       {/* Top App Bar */}
@@ -35,6 +38,16 @@ export default function Layout() {
           <NavItem to="/events" label="Events" />
           <NavItem to="/door" label="Door" />
         </div>
+
+        {/* Desktop sign-out */}
+        {username && (
+          <div className="navbar-end hidden md:flex items-center gap-2">
+            <span className="text-sm text-base-content/60">{username}</span>
+            <button className="btn btn-ghost btn-sm" onClick={logout}>
+              Sign out
+            </button>
+          </div>
+        )}
 
         {/* Mobile hamburger */}
         <div className="navbar-end md:hidden">
@@ -75,6 +88,11 @@ export default function Layout() {
               <li>
                 <NavLink to="/door">Door</NavLink>
               </li>
+              {username && (
+                <li className="border-t border-base-300 mt-2 pt-2">
+                  <button onClick={logout}>Sign out ({username})</button>
+                </li>
+              )}
             </ul>
           </div>
         </div>
