@@ -23,5 +23,5 @@ dist-ssr
 *.sln
 *.sw?
 
-# Local devlog (not committed)
-devlog/
+# Local shared files (not committed)
+shared/
