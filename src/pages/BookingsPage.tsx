@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { list } from "../api/client";
+import { list, runAction } from "../api/client";
 import type { FilterCondition } from "../api/client";
 import type { Booking, Stage } from "../api/types";
 import { rangesOverlap } from "../hooks/useOverlapCheck";
@@ -162,6 +162,18 @@ export default function BookingsPage() {
     setPanelMode("edit");
   }
 
+  // VB-7: inline mark-played from Today view
+  async function handleInlineMarkPlayed(e: React.MouseEvent, bookingId: string) {
+    e.stopPropagation(); // don't open detail panel
+    if (!window.confirm("Mark this booking as played?")) return;
+    try {
+      await runAction("venue_bookings_booking", "mark_played", bookingId);
+      setRefreshKey((k) => k + 1);
+    } catch {
+      // error handled by server; list will refresh
+    }
+  }
+
   return (
     <div>
       <Fab
@@ -216,7 +228,18 @@ export default function BookingsPage() {
                           {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
                         </p>
                       </div>
-                      <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
+                      <div className="flex items-center gap-2">
+                        {b.state === "confirmed" && (
+                          <button
+                            data-testid={`mark-played-${b.id}`}
+                            onClick={(e) => handleInlineMarkPlayed(e, b.id)}
+                            className="btn btn-xs btn-success rounded-full"
+                          >
+                            ✓ Played
+                          </button>
+                        )}
+                        <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
+                      </div>
                     </div>
                   </div>
                 ))}

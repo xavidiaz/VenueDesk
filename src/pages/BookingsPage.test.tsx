@@ -9,6 +9,7 @@ import BookingsPage from "./BookingsPage";
 
 vi.mock("../api/client", () => ({
   list: vi.fn(),
+  runAction: vi.fn(),
 }));
 
 vi.mock("../components/BookingDetailPanel", () => ({
@@ -57,9 +58,10 @@ vi.mock("../components/SidePanel", () => ({
     ) : null,
 }));
 
-import { list } from "../api/client";
+import { list, runAction } from "../api/client";
 
 const mockedList = vi.mocked(list);
+const mockedRunAction = vi.mocked(runAction);
 
 const stagesData: Stage[] = [
   { id: "s1", name: "Main Stage", active: true },
@@ -441,5 +443,92 @@ describe("BookingsPage", () => {
     // The Requested tab should show a count badge
     const requestedTab = screen.getByText("Requested").closest("button");
     expect(requestedTab?.textContent).toContain("2");
+  });
+
+  // ── VB-7: Day-of check-off ────────────────────────────────────────────
+
+  // VB-7 AC-1 + AC-6: "Mark played" button on Today's confirmed cards only
+  it("shows inline Mark played button on confirmed cards in Today view", async () => {
+    const todayBookings: Booking[] = [
+      makeBooking({ id: "c1", state: "confirmed", performer_name: "Confirmed Act" }),
+      makeBooking({ id: "r1", state: "requested", performer_name: "Requested Act" }),
+      makeBooking({ id: "p1", state: "played", performer_name: "Played Act" }),
+    ];
+    mockedList.mockImplementation((model: string) => {
+      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
+      return Promise.resolve(todayBookings);
+    });
+
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Confirmed Act")).toBeInTheDocument();
+    });
+
+    // The confirmed card should have an inline Mark played button
+    const confirmedCard = screen.getByTestId("booking-card-c1");
+    expect(confirmedCard.querySelector("[data-testid='mark-played-c1']")).toBeInTheDocument();
+
+    // The requested and played cards should NOT have it
+    const requestedCard = screen.getByTestId("booking-card-r1");
+    expect(requestedCard.querySelector("[data-testid='mark-played-r1']")).not.toBeInTheDocument();
+    const playedCard = screen.getByTestId("booking-card-p1");
+    expect(playedCard.querySelector("[data-testid='mark-played-p1']")).not.toBeInTheDocument();
+  });
+
+  // VB-7 AC-2 + AC-3: confirm dialog and runAction call
+  it("shows confirm dialog and calls mark_played on inline button", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    mockedRunAction.mockResolvedValue({} as Booking);
+
+    const todayBookings: Booking[] = [
+      makeBooking({ id: "c1", state: "confirmed", performer_name: "Confirmed Act" }),
+    ];
+    mockedList.mockImplementation((model: string) => {
+      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
+      return Promise.resolve(todayBookings);
+    });
+
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Confirmed Act")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId("mark-played-c1"));
+
+    expect(confirmSpy).toHaveBeenCalledWith("Mark this booking as played?");
+    await waitFor(() => {
+      expect(mockedRunAction).toHaveBeenCalledWith(
+        "venue_bookings_booking",
+        "mark_played",
+        "c1",
+      );
+    });
+
+    confirmSpy.mockRestore();
+  });
+
+  // VB-7 AC-2: dismissed dialog does not call action
+  it("does not mark played when confirm dialog is dismissed", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+
+    const todayBookings: Booking[] = [
+      makeBooking({ id: "c1", state: "confirmed", performer_name: "Confirmed Act" }),
+    ];
+    mockedList.mockImplementation((model: string) => {
+      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
+      return Promise.resolve(todayBookings);
+    });
+
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Confirmed Act")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId("mark-played-c1"));
+
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(mockedRunAction).not.toHaveBeenCalled();
+
+    confirmSpy.mockRestore();
   });
 });
