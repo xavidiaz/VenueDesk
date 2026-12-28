@@ -61,9 +61,6 @@ export default function BookingsPage() {
   const [activeTab, setActiveTab] = useState(1); // VB-5 AC-1: default "Today"
   const [stageFilter, setStageFilter] = useState("");
   const [searchText, setSearchText] = useState(""); // VB-9 AC-1
-  const [dateFrom, setDateFrom] = useState(""); // VB-9 AC-3
-  const [dateTo, setDateTo] = useState(""); // VB-9 AC-3
-  const [showDateFilter, setShowDateFilter] = useState(false);
 
   // ── Booking list (paginated via search) ──
   const PAGE_SIZE = 20;
@@ -86,14 +83,8 @@ export default function BookingsPage() {
     if (searchText) {
       conditions.push({ field: "performer_name", op: "contains", value: searchText });
     }
-    if (dateFrom) {
-      conditions.push({ field: "day", op: "gte", value: dateFrom });
-    }
-    if (dateTo) {
-      conditions.push({ field: "day", op: "lte", value: dateTo });
-    }
     return conditions;
-  }, [activeTab, stageFilter, searchText, dateFrom, dateTo]);
+  }, [activeTab, stageFilter, searchText]);
 
   // Initial fetch (reset on filter change)
   useEffect(() => {
@@ -117,7 +108,7 @@ export default function BookingsPage() {
       })
       .catch(() => setError("Failed to load bookings."))
       .finally(() => setLoading(false));
-  }, [activeTab, stageFilter, searchText, dateFrom, dateTo, refreshKey, buildConditions]);
+  }, [activeTab, stageFilter, searchText, refreshKey, buildConditions]);
 
   // Load more (infinite scroll)
   function loadMore() {
@@ -260,7 +251,7 @@ export default function BookingsPage() {
         }}
       />
 
-      {/* Search + stage + date toggle — one row */}
+      {/* Search + stage — one row */}
       <div className="mb-2 flex items-center gap-2">
         <input
           type="text"
@@ -282,40 +273,12 @@ export default function BookingsPage() {
             </option>
           ))}
         </select>
-        <button
-          className={`btn btn-sm btn-circle shrink-0 ${showDateFilter || dateFrom || dateTo ? "btn-primary" : "btn-ghost"}`}
-          onClick={() => setShowDateFilter((v) => !v)}
-          aria-label="Toggle date filter"
-        >
-          📅
-        </button>
       </div>
 
       {/* Filter chips */}
       <div className="mb-2 flex items-center gap-2 overflow-x-auto pb-1">
         <FilterTabs filters={filters} active={activeTab} onChange={setActiveTab} />
       </div>
-
-      {/* Date range — collapsible */}
-      {showDateFilter && (
-        <div className="mb-2 flex items-center gap-2">
-          <input
-            type="date"
-            className="input input-bordered input-xs rounded-full flex-1"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            aria-label="From date"
-          />
-          <span className="text-xs text-base-content/50">–</span>
-          <input
-            type="date"
-            className="input input-bordered input-xs rounded-full flex-1"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            aria-label="To date"
-          />
-        </div>
-      )}
 
       {/* Content area: loading → error → empty → list */}
       {loading ? (

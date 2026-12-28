@@ -517,36 +517,6 @@ describe("BookingsPage", () => {
     });
   });
 
-  // VB-9 AC-3: date range filter
-  it("filters bookings by date range", async () => {
-    renderPage();
-    await waitFor(() => {
-      expect(screen.getByText("Alpha")).toBeInTheDocument();
-    });
-
-    // Switch to All tab first (date range makes most sense there)
-    fireEvent.click(screen.getByText("All"));
-
-    // Open date filter toggle
-    fireEvent.click(screen.getByLabelText("Toggle date filter"));
-
-    const fromDate = screen.getByLabelText("From date");
-    const toDate = screen.getByLabelText("To date");
-    fireEvent.change(fromDate, { target: { value: "2026-12-01" } });
-    fireEvent.change(toDate, { target: { value: "2026-12-31" } });
-
-    await waitFor(() => {
-      const bookingCalls = mockedSearch.mock.calls;
-      const lastCall = bookingCalls[bookingCalls.length - 1];
-      expect(lastCall?.[1]?.filter).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ field: "day", op: "gte", value: "2026-12-01" }),
-          expect.objectContaining({ field: "day", op: "lte", value: "2026-12-31" }),
-        ]),
-      );
-    });
-  });
-
   // VB-9 AC-4: search + stage + tab combined
   it("combines text search with stage filter and tab filter", async () => {
     renderPage();
