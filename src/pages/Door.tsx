@@ -70,7 +70,7 @@ export default function Door() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight mb-5">🚪 Door Check-in</h1>
+      <h1 className="text-2xl font-bold tracking-tight mb-5">Door Check-in</h1>
 
       {events.length === 0 ? (
         <Empty message="No announced events. Announce an event first." />
@@ -84,7 +84,7 @@ export default function Door() {
               setNameFilter("");
               setFlash(null);
             }}
-            className="select select-bordered w-full max-w-sm mb-5"
+            className="select select-bordered w-full max-w-sm mb-5 rounded-xl"
           >
             {events.map((e) => (
               <option key={e.id} value={e.id}>
@@ -94,7 +94,7 @@ export default function Door() {
           </select>
 
           {/* Stats */}
-          <div className="stats stats-horizontal shadow border border-base-200 w-full mb-5">
+          <div className="stats stats-horizontal shadow rounded-2xl w-full mb-5">
             <div className="stat">
               <div className="stat-title">Expected</div>
               <div className="stat-value text-primary">{expected}</div>
@@ -124,7 +124,7 @@ export default function Door() {
             value={nameFilter}
             onChange={(e) => setNameFilter(e.target.value)}
             placeholder="Search by name…"
-            className="input input-bordered w-full max-w-sm mb-4"
+            className="input input-bordered w-full max-w-sm mb-4 rounded-xl"
           />
 
           {/* Attendee list */}
@@ -137,7 +137,7 @@ export default function Door() {
               {filtered.map((a) => (
                 <div
                   key={a.id}
-                  className={`flex justify-between items-center p-3 rounded-box border text-sm transition-colors ${
+                  className={`flex justify-between items-center p-3 rounded-2xl text-sm transition-colors ${
                     a.state === "checked_in"
                       ? "bg-success/5 border-success/40"
                       : "bg-base-100 border-base-200"

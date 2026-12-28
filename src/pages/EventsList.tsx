@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { list } from "../api/client.ts";
 import type { FilterCondition } from "../api/client.ts";
 import type { VenueEvent } from "../api/types.ts";
-import { ActionButton, Empty, FilterTabs, PageHeader, StatusBadge } from "../components/ui.tsx";
+import { Empty, Fab, FilterTabs, StatusBadge } from "../components/ui.tsx";
 import { formatDatetime } from "../utils/time.ts";
 
 const filters: { label: string; conditions: FilterCondition[] }[] = [
@@ -35,12 +35,7 @@ export default function EventsList() {
 
   return (
     <div>
-      <PageHeader
-        title="Events"
-        right={
-          <ActionButton onClick={() => nav("/events/new")}>+ New</ActionButton>
-        }
-      />
+      <Fab label="+ New" onClick={() => nav("/events/new")} />
 
       <FilterTabs filters={filters} active={active} onChange={setActive} />
 
@@ -52,7 +47,7 @@ export default function EventsList() {
             <div
               key={e.id}
               onClick={() => nav(`/events/${e.id}`)}
-              className="card card-side bg-base-100 border border-base-200 hover:border-primary/40 hover:shadow-md transition-all cursor-pointer"
+              className="card card-side bg-base-100 rounded-2xl shadow-sm hover:shadow-md transition-all cursor-pointer"
             >
               <div className="card-body p-4 flex-row items-center justify-between gap-4">
                 <div>

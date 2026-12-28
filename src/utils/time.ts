@@ -30,3 +30,9 @@ export function formatDate(ymd: string): string {
 export function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
+
+/** Convert "HH:MM" to minutes-after-midnight. */
+export function timeToMinutes(t: string): number {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}

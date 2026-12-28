@@ -41,10 +41,11 @@ interface ApiResponse<T> {
   denied: string[];
 }
 
-/** Search returns {rows, total} inside value. */
+/** Search returns {rows, total, next} inside value. */
 export interface SearchResult<T> {
   rows: T[];
   total: number;
+  next: string | null;
 }
 
 /** Agent token: command needs approval. */
@@ -149,12 +150,14 @@ export function search<T>(
     filter?: FilterCondition[];
     order?: OrderKey[];
     limit?: number;
+    after?: string;
   },
 ): Promise<SearchResult<T>> {
   const body: Record<string, unknown> = {};
   if (params?.filter?.length) body.filter = params.filter;
   if (params?.order?.length) body.order = params.order;
   if (params?.limit) body.limit = params.limit;
+  if (params?.after) body.after = params.after;
   return call<SearchResult<T>>(model, "search", body);
 }
 

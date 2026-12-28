@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
 import { get, list, runAction } from "../api/client.ts";
 import type { VenueEvent, ProgrammeItem, Attendee, EventSpace } from "../api/types.ts";
-import { ActionButton, Empty, PageHeader, StatusBadge } from "../components/ui.tsx";
+import { ActionButton, Empty, StatusBadge } from "../components/ui.tsx";
 import { formatDatetime } from "../utils/time.ts";
 
 const eventTone: Record<string, string> = {
@@ -87,13 +87,13 @@ export default function EventDetail() {
 
   return (
     <div>
-      <PageHeader
-        title={event.name}
-        right={<StatusBadge label={event.state} tone={eventTone[event.state]} />}
-      />
+      <div className="flex items-center justify-between mb-5">
+        <h1 className="text-2xl font-bold tracking-tight">{event.name}</h1>
+        <StatusBadge label={event.state} tone={eventTone[event.state]} />
+      </div>
 
       {/* Event info */}
-      <div className="card bg-base-100 shadow-sm border border-base-200 mb-4">
+      <div className="card bg-base-100 rounded-2xl shadow-sm mb-4">
         <div className="card-body p-5">
           <div className="flex flex-wrap gap-6 text-sm">
             <div>
@@ -159,7 +159,7 @@ export default function EventDetail() {
           {programme.map((p) => (
             <div
               key={p.id}
-              className="flex justify-between items-center p-3 bg-base-100 rounded-box border border-base-200 text-sm"
+              className="flex justify-between items-center p-3 bg-base-100 rounded-2xl shadow-sm text-sm"
             >
               <div>
                 <span className="font-semibold">{p.title}</span>
@@ -184,7 +184,7 @@ export default function EventDetail() {
           {attendees.map((a) => (
             <div
               key={a.id}
-              className={`flex justify-between items-center p-3 bg-base-100 rounded-box border text-sm transition-colors ${
+              className={`flex justify-between items-center p-3 bg-base-100 rounded-2xl shadow-sm text-sm transition-colors ${
                 a.state === "checked_in"
                   ? "border-success/40 bg-success/5"
                   : "border-base-200"
