@@ -126,3 +126,53 @@
 .surface-container-low {
   background-color: var(--m3-surface-container-low);
 }
+
+/* ── Swipe action strips ──────────────────────────────────────────── */
+.swipe-card-wrapper {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--rounded-3xl, 1.5rem);
+  touch-action: pan-y;
+}
+
+.swipe-strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 1.5rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0.025em;
+  color: white;
+}
+
+.swipe-strip-right {
+  justify-content: flex-start;
+  background: oklch(0.55 0.17 150); /* success green */
+}
+
+.swipe-strip-left {
+  justify-content: flex-end;
+  background: oklch(0.55 0.22 25); /* error red */
+}
+
+.swipe-card-spring {
+  transition: transform 0.4s var(--spring-expressive);
+}
+
+/* ── Pull to refresh ──────────────────────────────────────────────── */
+.pull-indicator {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  transition: height 0.3s var(--ease-expressive);
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.pull-spinner {
+  animation: spin 0.8s linear infinite;
+}

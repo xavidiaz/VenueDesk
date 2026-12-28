@@ -4,9 +4,11 @@ import { list, search, runAction } from "../api/client";
 import type { FilterCondition } from "../api/client";
 import type { Booking, Stage } from "../api/types";
 import { rangesOverlap } from "../hooks/useOverlapCheck";
+import { usePullToRefresh } from "../hooks/usePullToRefresh";
 import BookingDetailPanel from "../components/BookingDetailPanel";
 import BookingForm from "../components/BookingForm";
 import { SidePanel } from "../components/SidePanel";
+import SwipeableCard from "../components/SwipeableCard";
 import {
   Empty,
   ErrorRetry,
@@ -38,6 +40,12 @@ const baseFilters: { label: string; conditions: FilterCondition[] }[] = [
     conditions: [{ field: "state", op: "eq", value: "confirmed" }],
   },
 ];
+
+function delay(ms: number): Promise<void> {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  setTimeout(resolve, ms);
+  return promise;
+}
 
 type PanelMode = "closed" | "detail" | "edit" | "create";
 
@@ -229,17 +237,47 @@ export default function BookingsPage() {
     setPanelMode("edit");
   }
 
-  // VB-7: inline mark-played from Today view
-  async function handleInlineMarkPlayed(e: React.MouseEvent, bookingId: string) {
-    e.stopPropagation(); // don't open detail panel
-    if (!window.confirm("Mark this booking as played?")) return;
-    try {
-      await runAction("venue_bookings_booking", "mark_played", bookingId);
-      setRefreshKey((k) => k + 1);
-    } catch {
-      // error handled by server; list will refresh
-    }
+
+  // VB-12: swipe action helper — returns right/left handlers based on booking state
+  function swipeHandlers(b: Booking) {
+    const right: (() => Promise<void>) | undefined =
+      b.state === "requested"
+        ? async () => { await runAction("venue_bookings_booking", "confirm", b.id); setRefreshKey((k) => k + 1); }
+        : b.state === "confirmed"
+          ? async () => {
+            if (!window.confirm("Mark this booking as played?")) return;
+            await runAction("venue_bookings_booking", "mark_played", b.id);
+            setRefreshKey((k) => k + 1);
+          }
+          : undefined;
+
+    const left: (() => Promise<void>) | undefined =
+      b.state === "requested"
+        ? async () => {
+          if (!window.confirm("Cancel this booking?")) return;
+          await runAction("venue_bookings_booking", "cancel_requested", b.id);
+          setRefreshKey((k) => k + 1);
+        }
+        : b.state === "confirmed"
+          ? async () => {
+            if (!window.confirm("Cancel this booking?")) return;
+            await runAction("venue_bookings_booking", "cancel_confirmed", b.id);
+            setRefreshKey((k) => k + 1);
+          }
+          : undefined;
+
+    const rightLabel = b.state === "requested" ? "Confirm" : b.state === "confirmed" ? "Played" : undefined;
+    const leftLabel = (b.state === "requested" || b.state === "confirmed") ? "Cancel" : undefined;
+
+    return { onSwipeRight: right, onSwipeLeft: left, rightLabel, leftLabel };
   }
+
+  // VB-13: pull to refresh
+  const contentRef = useRef<HTMLDivElement>(null);
+  const pullToRefresh = usePullToRefresh(
+    { onRefresh: async () => { setRefreshKey((k) => k + 1); await delay(500); } },
+    contentRef,
+  );
 
   return (
     <div>
@@ -280,8 +318,27 @@ export default function BookingsPage() {
         </div>
       </header>
 
-      {/* Content area */}
-      <div className="px-4 pt-3 pb-20">
+      {/* Content area with pull-to-refresh */}
+      <div
+        ref={contentRef}
+        className="px-4 pt-3 pb-20 overflow-y-auto"
+        onTouchStart={pullToRefresh.onTouchStart}
+        onTouchMove={pullToRefresh.onTouchMove}
+        onTouchEnd={pullToRefresh.onTouchEnd}
+      >
+        {/* Pull-to-refresh indicator */}
+        <div
+          className="pull-indicator"
+          style={{ height: pullToRefresh.pullDistance > 0 || pullToRefresh.refreshing ? `${Math.max(pullToRefresh.pullDistance, pullToRefresh.refreshing ? 40 : 0)}px` : "0" }}
+        >
+          <svg
+            className={`w-6 h-6 text-primary ${pullToRefresh.refreshing ? "pull-spinner" : ""}`}
+            style={{ transform: pullToRefresh.refreshing ? undefined : `rotate(${pullToRefresh.pullDistance * 4}deg)` }}
+            xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </div>
         <Fab
           label="New booking"
           onClick={() => {
@@ -315,60 +372,63 @@ export default function BookingsPage() {
                   {group.stageName}
                 </h3>
                 <div className="flex flex-col gap-2">
-                  {group.bookings.map((b) => (
-                    <div
-                      key={b.id}
-                      onClick={() => openDetail(b.id)}
-                      className="card card-side surface-container-low rounded-3xl shadow-sm hover:shadow-md transition-all cursor-pointer animate-card-enter"
-                      data-testid={`booking-card-${b.id}`}
-                    >
-                      <div className="card-body p-4 flex-row items-center justify-between gap-4">
-                        <div className="min-w-0">
-                          <p className="text-base font-semibold truncate">{b.performer_name}</p>
-                          <p className="text-xs text-base-content/60 mt-0.5">
-                            {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {b.state === "confirmed" && (
-                            <button
-                              data-testid={`mark-played-${b.id}`}
-                              onClick={(e) => handleInlineMarkPlayed(e, b.id)}
-                              className="btn btn-xs btn-success rounded-full"
-                            >
-                              ✓ Played
-                            </button>
-                          )}
+                  {group.bookings.map((b) => {
+                    const sw = swipeHandlers(b);
+                    return (
+                      <SwipeableCard
+                        key={b.id}
+                        data-testid={`booking-card-${b.id}`}
+                        onClick={() => openDetail(b.id)}
+                        onSwipeRight={sw.onSwipeRight}
+                        onSwipeLeft={sw.onSwipeLeft}
+                        rightLabel={sw.rightLabel}
+                        leftLabel={sw.leftLabel}
+                        className="card card-side surface-container-low rounded-3xl shadow-sm cursor-pointer animate-card-enter"
+                      >
+                        <div className="card-body p-4 flex-row items-center justify-between gap-4">
+                          <div className="min-w-0">
+                            <p className="text-base font-semibold truncate">{b.performer_name}</p>
+                            <p className="text-xs text-base-content/60 mt-0.5">
+                              {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
+                            </p>
+                          </div>
                           <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
                         </div>
-                      </div>
-                    </div>
-                  ))}
+                      </SwipeableCard>
+                    );
+                  })}
                 </div>
               </div>
             ))}
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            {bookings.map((b) => (
-              <div
-                key={b.id}
-                onClick={() => openDetail(b.id)}
-                className="card card-side surface-container-low rounded-3xl shadow-sm hover:shadow-md transition-all cursor-pointer animate-card-enter"
-                data-testid={`booking-card-${b.id}`}
-              >
-                <div className="card-body p-4 flex-row items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="text-base font-semibold truncate">{b.performer_name}</p>
-                    <p className="text-xs text-base-content/60 mt-0.5">
-                      {stageMap.get(b.stage_id) ?? "—"} · {formatDate(b.day)} ·{" "}
-                      {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
-                    </p>
+            {bookings.map((b) => {
+              const sw = swipeHandlers(b);
+              return (
+                <SwipeableCard
+                  key={b.id}
+                  data-testid={`booking-card-${b.id}`}
+                  onClick={() => openDetail(b.id)}
+                  onSwipeRight={sw.onSwipeRight}
+                  onSwipeLeft={sw.onSwipeLeft}
+                  rightLabel={sw.rightLabel}
+                  leftLabel={sw.leftLabel}
+                  className="card card-side surface-container-low rounded-3xl shadow-sm cursor-pointer animate-card-enter"
+                >
+                  <div className="card-body p-4 flex-row items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <p className="text-base font-semibold truncate">{b.performer_name}</p>
+                      <p className="text-xs text-base-content/60 mt-0.5">
+                        {stageMap.get(b.stage_id) ?? "—"} · {formatDate(b.day)} ·{" "}
+                        {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
+                      </p>
+                    </div>
+                    <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
                   </div>
-                  <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
-                </div>
-              </div>
-            ))}
+                </SwipeableCard>
+              );
+            })}
           </div>
         )}
 
