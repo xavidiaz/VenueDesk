@@ -2,7 +2,6 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Routes, Route } from "react-router";
 import Layout from "./Layout.tsx";
-import Home from "./pages/Home.tsx";
 import BookingsPage from "./pages/BookingsPage.tsx";
 import EventsList from "./pages/EventsList.tsx";
 import EventDetail from "./pages/EventDetail.tsx";
@@ -15,7 +14,7 @@ createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Home />} />
+          <Route index element={<BookingsPage />} />
           <Route path="bookings" element={<BookingsPage />} />
           <Route path="events" element={<EventsList />} />
           <Route path="events/new" element={<EventNew />} />
