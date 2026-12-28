@@ -58,6 +58,9 @@ export default function BookingsPage() {
   // ── Filters ──
   const [activeTab, setActiveTab] = useState(1); // VB-5 AC-1: default "Today"
   const [stageFilter, setStageFilter] = useState("");
+  const [searchText, setSearchText] = useState(""); // VB-9 AC-1
+  const [dateFrom, setDateFrom] = useState(""); // VB-9 AC-3
+  const [dateTo, setDateTo] = useState(""); // VB-9 AC-3
 
   // ── Booking list ──
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -70,6 +73,15 @@ export default function BookingsPage() {
     if (stageFilter) {
       conditions.push({ field: "stage_id", op: "eq", value: stageFilter });
     }
+    if (searchText) {
+      conditions.push({ field: "performer_name", op: "contains", value: searchText });
+    }
+    if (dateFrom) {
+      conditions.push({ field: "day", op: "gte", value: dateFrom });
+    }
+    if (dateTo) {
+      conditions.push({ field: "day", op: "lte", value: dateTo });
+    }
     list<Booking>("venue_bookings_booking", {
       filter: conditions.length ? conditions : undefined,
       order: [
@@ -77,7 +89,7 @@ export default function BookingsPage() {
         { field: "start_minute", dir: "asc" },
       ],
     }).then(setBookings);
-  }, [activeTab, stageFilter, refreshKey]);
+  }, [activeTab, stageFilter, searchText, dateFrom, dateTo, refreshKey]);
 
   // VB-5 AC-4: count badge on Requested tab
   const requestedCount = bookings.filter((b) => b.state === "requested").length;
@@ -184,8 +196,18 @@ export default function BookingsPage() {
         }}
       />
 
-      {/* Stage filter dropdown (D-005 / FR-004) */}
+      {/* Filter controls */}
       <div className="mb-3 flex flex-wrap items-center gap-3">
+        {/* VB-9 AC-1: search by performer name */}
+        <input
+          type="text"
+          className="input input-bordered input-sm rounded-xl"
+          placeholder="Search performer..."
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+        />
+
+        {/* Stage filter dropdown (D-005 / FR-004) */}
         <select
           className="select select-bordered select-sm"
           value={stageFilter}
@@ -199,6 +221,22 @@ export default function BookingsPage() {
             </option>
           ))}
         </select>
+
+        {/* VB-9 AC-3: date range filter */}
+        <input
+          type="date"
+          className="input input-bordered input-sm rounded-xl"
+          value={dateFrom}
+          onChange={(e) => setDateFrom(e.target.value)}
+          aria-label="From date"
+        />
+        <input
+          type="date"
+          className="input input-bordered input-sm rounded-xl"
+          value={dateTo}
+          onChange={(e) => setDateTo(e.target.value)}
+          aria-label="To date"
+        />
       </div>
 
       <FilterTabs filters={filters} active={activeTab} onChange={setActiveTab} />

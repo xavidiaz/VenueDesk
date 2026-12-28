@@ -531,4 +531,91 @@ describe("BookingsPage", () => {
 
     confirmSpy.mockRestore();
   });
+
+  // ── VB-9: Search and filter booking history ───────────────────────────
+
+  // VB-9 AC-1: text search by performer name
+  it("filters bookings by performer name search", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    const searchInput = screen.getByPlaceholderText("Search performer...");
+    fireEvent.change(searchInput, { target: { value: "alph" } });
+
+    await waitFor(() => {
+      const bookingCalls = mockedList.mock.calls.filter(
+        (c) => c[0] === "venue_bookings_booking",
+      );
+      const lastCall = bookingCalls[bookingCalls.length - 1];
+      expect(lastCall?.[1]?.filter).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "performer_name", op: "contains", value: "alph" }),
+        ]),
+      );
+    });
+  });
+
+  // VB-9 AC-3: date range filter
+  it("filters bookings by date range", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    // Switch to All tab first (date range makes most sense there)
+    fireEvent.click(screen.getByText("All"));
+
+    const fromDate = screen.getByLabelText("From date");
+    const toDate = screen.getByLabelText("To date");
+    fireEvent.change(fromDate, { target: { value: "2026-12-01" } });
+    fireEvent.change(toDate, { target: { value: "2026-12-31" } });
+
+    await waitFor(() => {
+      const bookingCalls = mockedList.mock.calls.filter(
+        (c) => c[0] === "venue_bookings_booking",
+      );
+      const lastCall = bookingCalls[bookingCalls.length - 1];
+      expect(lastCall?.[1]?.filter).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "day", op: "gte", value: "2026-12-01" }),
+          expect.objectContaining({ field: "day", op: "lte", value: "2026-12-31" }),
+        ]),
+      );
+    });
+  });
+
+  // VB-9 AC-4: search + stage + tab combined
+  it("combines text search with stage filter and tab filter", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    // Set search text
+    fireEvent.change(screen.getByPlaceholderText("Search performer..."), {
+      target: { value: "test" },
+    });
+
+    // Set stage filter
+    fireEvent.change(screen.getByLabelText("Stage filter"), {
+      target: { value: "s1" },
+    });
+
+    await waitFor(() => {
+      const bookingCalls = mockedList.mock.calls.filter(
+        (c) => c[0] === "venue_bookings_booking",
+      );
+      const lastCall = bookingCalls[bookingCalls.length - 1];
+      const filter = lastCall?.[1]?.filter;
+      // Should have tab filter + stage + search all combined
+      expect(filter).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "performer_name", op: "contains" }),
+          expect.objectContaining({ field: "stage_id", op: "eq", value: "s1" }),
+        ]),
+      );
+    });
+  });
 });
