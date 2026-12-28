@@ -135,8 +135,8 @@ export function FilterChips<T extends { label: string; badge?: number }>({
           key={f.label}
           onClick={() => onChange(i)}
           className={`btn btn-sm rounded-full whitespace-nowrap ${i === active
-              ? "bg-primary/15 text-primary border-primary/30 font-semibold"
-              : "bg-base-100 border border-base-300 text-base-content/70"
+            ? "bg-primary/15 text-primary border-primary/30 font-semibold"
+            : "bg-base-100 border border-base-300 text-base-content/70"
             }`}
         >
           {f.label}
@@ -167,7 +167,7 @@ export function Fab({
     <button
       onClick={onClick}
       aria-label={label}
-      className="fixed bottom-20 right-4 z-30 btn btn-circle btn-primary btn-lg shadow-lg"
+      className="fixed bottom-6 right-4 z-30 btn btn-circle btn-primary btn-lg shadow-lg"
     >
       <span className="text-2xl leading-none">{icon}</span>
     </button>

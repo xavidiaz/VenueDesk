@@ -196,20 +196,17 @@ export default function BookingsPage() {
         }}
       />
 
-      {/* Filter controls */}
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        {/* VB-9 AC-1: search by performer name */}
+      {/* Filter controls — single scrollable row */}
+      <div className="mb-2 flex items-center gap-2 overflow-x-auto pb-1">
         <input
           type="text"
-          className="input input-bordered input-sm rounded-xl"
+          className="input input-bordered input-xs rounded-full min-w-32"
           placeholder="Search performer..."
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
         />
-
-        {/* Stage filter dropdown (D-005 / FR-004) */}
         <select
-          className="select select-bordered select-sm"
+          className="select select-bordered select-xs rounded-full"
           value={stageFilter}
           onChange={(e) => setStageFilter(e.target.value)}
           aria-label="Stage filter"
@@ -221,18 +218,16 @@ export default function BookingsPage() {
             </option>
           ))}
         </select>
-
-        {/* VB-9 AC-3: date range filter */}
         <input
           type="date"
-          className="input input-bordered input-sm rounded-xl"
+          className="input input-bordered input-xs rounded-full"
           value={dateFrom}
           onChange={(e) => setDateFrom(e.target.value)}
           aria-label="From date"
         />
         <input
           type="date"
-          className="input input-bordered input-sm rounded-xl"
+          className="input input-bordered input-xs rounded-full"
           value={dateTo}
           onChange={(e) => setDateTo(e.target.value)}
           aria-label="To date"
