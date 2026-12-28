@@ -1,0 +1,368 @@
+import "@testing-library/jest-dom/vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Booking, Stage } from "../api/types";
+import BookingsPage from "./BookingsPage";
+
+// ── Mocks ───────────────────────────────────────────────────────────────────
+
+vi.mock("../api/client", () => ({
+  list: vi.fn(),
+}));
+
+vi.mock("../components/BookingDetailPanel", () => ({
+  default: (props: { booking: { performer_name: string }; onEdit: () => void; onStateChanged: () => void }) => (
+    <div data-testid="detail-panel">
+      <span>{props.booking.performer_name}</span>
+      <button onClick={props.onEdit}>Edit</button>
+      <button onClick={props.onStateChanged}>StateAction</button>
+    </div>
+  ),
+}));
+
+vi.mock("../components/BookingForm", () => ({
+  default: (props: { onSaved: (b: Booking) => void; onCancel: () => void; booking?: Booking }) => (
+    <div data-testid="create-form">
+      <button
+        onClick={() =>
+          props.onSaved({
+            id: "new-1",
+            stage_id: "s1",
+            performer_name: "New Act",
+            day: "2026-12-28",
+            start_minute: 1260,
+            end_minute: 1380,
+            state: "requested",
+          })
+        }
+      >
+        Save
+      </button>
+      <button onClick={props.onCancel}>Cancel</button>
+      {props.booking && <span data-testid="edit-mode">editing</span>}
+    </div>
+  ),
+}));
+
+vi.mock("../components/SidePanel", () => ({
+  SidePanel: ({ open, onClose, children }: { open: boolean; onClose: () => void; children: React.ReactNode }) =>
+    open ? (
+      <div data-testid="side-panel">
+        <button onClick={onClose} aria-label="Close panel">
+          ×
+        </button>
+        {children}
+      </div>
+    ) : null,
+}));
+
+import { list } from "../api/client";
+
+const mockedList = vi.mocked(list);
+
+const stagesData: Stage[] = [
+  { id: "s1", name: "Main Stage", active: true },
+  { id: "s2", name: "Bar Stage", active: true },
+  { id: "s3", name: "Old Stage", active: false },
+];
+
+function makeBooking(overrides: Partial<Booking> = {}): Booking {
+  return {
+    id: "b1",
+    stage_id: "s1",
+    performer_name: "Test Act",
+    day: "2026-12-28",
+    start_minute: 1260,
+    end_minute: 1380,
+    state: "requested",
+    ...overrides,
+  };
+}
+
+const bookingsData: Booking[] = [
+  makeBooking({ id: "b1", stage_id: "s1", performer_name: "Alpha" }),
+  makeBooking({ id: "b2", stage_id: "s2", performer_name: "Beta", state: "confirmed" }),
+];
+
+function renderPage(initialRoute = "/bookings") {
+  return render(
+    <MemoryRouter initialEntries={[initialRoute]}>
+      <BookingsPage />
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockedList.mockImplementation((model: string) => {
+    if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
+    return Promise.resolve(bookingsData);
+  });
+});
+
+describe("BookingsPage", () => {
+  // AC-001: list rendered, no panel open
+  it("renders list with no panel open initially", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Beta")).toBeInTheDocument();
+    expect(screen.queryByTestId("side-panel")).not.toBeInTheDocument();
+  });
+
+  // AC-003: filter tab change re-fetches bookings
+  it("re-fetches bookings when filter tab changes", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    const callsBefore = mockedList.mock.calls.filter(
+      (c) => c[0] === "venue_bookings_booking",
+    ).length;
+
+    // Click "Requested" tab
+    fireEvent.click(screen.getByText("Requested"));
+
+    await waitFor(() => {
+      const callsAfter = mockedList.mock.calls.filter(
+        (c) => c[0] === "venue_bookings_booking",
+      ).length;
+      expect(callsAfter).toBeGreaterThan(callsBefore);
+    });
+
+    // Verify the filter includes state=requested
+    const lastBookingCall = mockedList.mock.calls
+      .filter((c) => c[0] === "venue_bookings_booking")
+      .pop();
+    expect(lastBookingCall?.[1]?.filter).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: "state", op: "eq", value: "requested" }),
+      ]),
+    );
+  });
+
+  // AC-004: stage filter restricts bookings
+  it("applies stage filter to booking list fetch", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    // Select "Main Stage" from dropdown
+    fireEvent.change(screen.getByLabelText("Stage filter"), {
+      target: { value: "s1" },
+    });
+
+    await waitFor(() => {
+      const lastBookingCall = mockedList.mock.calls
+        .filter((c) => c[0] === "venue_bookings_booking")
+        .pop();
+      expect(lastBookingCall?.[1]?.filter).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "stage_id", op: "eq", value: "s1" }),
+        ]),
+      );
+    });
+  });
+
+  // AC-005: clearing stage filter shows all
+  it("clears stage filter to show all bookings", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    // Set then clear
+    fireEvent.change(screen.getByLabelText("Stage filter"), {
+      target: { value: "s1" },
+    });
+    await waitFor(() => {
+      expect(
+        mockedList.mock.calls
+          .filter((c) => c[0] === "venue_bookings_booking")
+          .pop()?.[1]?.filter,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: "stage_id" }),
+        ]),
+      );
+    });
+
+    fireEvent.change(screen.getByLabelText("Stage filter"), {
+      target: { value: "" },
+    });
+
+    await waitFor(() => {
+      const lastCall = mockedList.mock.calls
+        .filter((c) => c[0] === "venue_bookings_booking")
+        .pop();
+      const hasStageFilter = lastCall?.[1]?.filter?.some(
+        (f: { field: string }) => f.field === "stage_id",
+      );
+      expect(hasStageFilter).toBeFalsy();
+    });
+  });
+
+  // AC-007: "+ New" button opens create panel
+  it("opens create panel when New button is clicked", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByLabelText("+ New"));
+    expect(screen.getByTestId("side-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("create-form")).toBeInTheDocument();
+  });
+
+  // AC-006: clicking card opens detail panel
+  it("opens detail panel when a booking card is clicked", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId("booking-card-b1"));
+    expect(screen.getByTestId("side-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("detail-panel")).toBeInTheDocument();
+    expect(screen.getAllByText("Alpha").length).toBeGreaterThanOrEqual(1);
+  });
+
+  // D-008 / FR-033: ?panel=new auto-opens create panel on mount
+  it("auto-opens create panel when ?panel=new is in URL", async () => {
+    renderPage("/bookings?panel=new");
+    await waitFor(() => {
+      expect(screen.getByTestId("side-panel")).toBeInTheDocument();
+    });
+    expect(screen.getByTestId("create-form")).toBeInTheDocument();
+  });
+
+  // AC-028: list re-fetches after mutations
+  it("re-fetches list after a booking is created", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    // Open create panel
+    fireEvent.click(screen.getByLabelText("+ New"));
+    expect(screen.getByTestId("create-form")).toBeInTheDocument();
+
+    const callsBefore = mockedList.mock.calls.filter(
+      (c) => c[0] === "venue_bookings_booking",
+    ).length;
+
+    // After save, mock returns the new booking so detail panel can render
+    mockedList.mockImplementation((model: string) => {
+      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
+      return Promise.resolve([
+        ...bookingsData,
+        makeBooking({ id: "new-1", performer_name: "New Act" }),
+      ]);
+    });
+
+    // Save triggers onSaved → refreshKey increments → list re-fetches
+    fireEvent.click(screen.getByText("Save"));
+
+    await waitFor(() => {
+      const callsAfter = mockedList.mock.calls.filter(
+        (c) => c[0] === "venue_bookings_booking",
+      ).length;
+      expect(callsAfter).toBeGreaterThan(callsBefore);
+    });
+
+    // After save, panel should switch to detail mode
+    await waitFor(() => {
+      expect(screen.getByTestId("detail-panel")).toBeInTheDocument();
+    });
+  });
+
+  // Panel state machine: detail → edit → detail
+  it("switches from detail to edit and back on save", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    // Click card → detail
+    fireEvent.click(screen.getByTestId("booking-card-b1"));
+    expect(screen.getByTestId("detail-panel")).toBeInTheDocument();
+
+    // Click Edit → edit form
+    fireEvent.click(screen.getByText("Edit"));
+    expect(screen.getByTestId("create-form")).toBeInTheDocument();
+    expect(screen.getByTestId("edit-mode")).toBeInTheDocument();
+  });
+
+  // Panel state machine: edit cancel → back to detail
+  it("returns to detail view when edit is cancelled", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId("booking-card-b1"));
+    fireEvent.click(screen.getByText("Edit"));
+    expect(screen.getByTestId("create-form")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(screen.getByTestId("detail-panel")).toBeInTheDocument();
+  });
+
+  // EC-001: empty state when no bookings match
+  it("shows empty state when no bookings match filters", async () => {
+    mockedList.mockImplementation((model: string) => {
+      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
+      return Promise.resolve([]);
+    });
+
+    renderPage();
+    await waitFor(() => {
+      expect(
+        screen.getByText("No bookings match this filter."),
+      ).toBeInTheDocument();
+    });
+  });
+
+  // AC-028: state action triggers refresh
+  it("re-fetches list when state action is performed", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId("booking-card-b1"));
+
+    const callsBefore = mockedList.mock.calls.filter(
+      (c) => c[0] === "venue_bookings_booking",
+    ).length;
+
+    fireEvent.click(screen.getByText("StateAction"));
+
+    await waitFor(() => {
+      const callsAfter = mockedList.mock.calls.filter(
+        (c) => c[0] === "venue_bookings_booking",
+      ).length;
+      expect(callsAfter).toBeGreaterThan(callsBefore);
+    });
+  });
+
+  // Sort order (BP-006): verified via list call params
+  it("fetches bookings sorted by day asc, start_minute asc", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    const bookingCall = mockedList.mock.calls.find(
+      (c) => c[0] === "venue_bookings_booking",
+    );
+    expect(bookingCall?.[1]?.order).toEqual([
+      { field: "day", dir: "asc" },
+      { field: "start_minute", dir: "asc" },
+    ]);
+  });
+});

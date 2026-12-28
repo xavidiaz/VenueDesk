@@ -1,0 +1,209 @@
+import "@testing-library/jest-dom/vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { Booking } from "../api/types";
+import BookingDetailPanel from "./BookingDetailPanel";
+
+vi.mock("../api/client", () => ({
+  runAction: vi.fn(),
+}));
+
+import { runAction } from "../api/client";
+
+const mockedRunAction = vi.mocked(runAction);
+
+function makeBooking(overrides: Partial<Booking> = {}): Booking {
+  return {
+    id: "b1",
+    stage_id: "s1",
+    performer_name: "Alice",
+    day: "2026-06-15",
+    start_minute: 1260,
+    end_minute: 1380,
+    state: "requested",
+    ...overrides,
+  };
+}
+
+const noop = () => {};
+
+describe("BookingDetailPanel", () => {
+  // AC-012: requested → Confirm + Cancel
+  it("shows Confirm and Cancel buttons for requested booking", () => {
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "requested" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+    expect(screen.getByText("Confirm")).toBeInTheDocument();
+    expect(screen.getByText("Cancel")).toBeInTheDocument();
+    expect(screen.queryByText("Mark Played")).not.toBeInTheDocument();
+  });
+
+  // AC-013: confirmed → Mark Played + Cancel
+  it("shows Mark Played and Cancel buttons for confirmed booking", () => {
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "confirmed" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+    expect(screen.getByText("Mark Played")).toBeInTheDocument();
+    expect(screen.getByText("Cancel")).toBeInTheDocument();
+    expect(screen.queryByText("Confirm")).not.toBeInTheDocument();
+  });
+
+  // AC-014: played → no action buttons, no Edit
+  it("shows no action or edit buttons for played booking", () => {
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "played" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+    expect(screen.queryByText("Confirm")).not.toBeInTheDocument();
+    expect(screen.queryByText("Cancel")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mark Played")).not.toBeInTheDocument();
+    expect(screen.queryByText("Edit")).not.toBeInTheDocument();
+  });
+
+  // AC-014: cancelled → no action buttons, no Edit
+  it("shows no action or edit buttons for cancelled booking", () => {
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "cancelled" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+    expect(screen.queryByText("Confirm")).not.toBeInTheDocument();
+    expect(screen.queryByText("Cancel")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mark Played")).not.toBeInTheDocument();
+    expect(screen.queryByText("Edit")).not.toBeInTheDocument();
+  });
+
+  // AC-016: Edit shown for requested/confirmed
+  it("shows Edit button for requested booking", () => {
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "requested" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+    expect(screen.getByText("Edit")).toBeInTheDocument();
+  });
+
+  it("shows Edit button for confirmed booking", () => {
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "confirmed" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+    expect(screen.getByText("Edit")).toBeInTheDocument();
+  });
+
+  // AC-016: Edit calls onEdit
+  it("calls onEdit when Edit is clicked", () => {
+    const onEdit = vi.fn();
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "requested" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={onEdit}
+      />,
+    );
+    fireEvent.click(screen.getByText("Edit"));
+    expect(onEdit).toHaveBeenCalledOnce();
+  });
+
+  // AC-015: state action calls runAction and onStateChanged
+  it("calls runAction and onStateChanged on Confirm", async () => {
+    mockedRunAction.mockResolvedValueOnce({});
+    const onStateChanged = vi.fn();
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "requested" })}
+        stageName="Main Stage"
+        onStateChanged={onStateChanged}
+        onEdit={noop}
+      />,
+    );
+    fireEvent.click(screen.getByText("Confirm"));
+    await waitFor(() => expect(onStateChanged).toHaveBeenCalledOnce());
+    expect(mockedRunAction).toHaveBeenCalledWith(
+      "venue_bookings_booking",
+      "confirm",
+      "b1",
+    );
+  });
+
+  // EC-002 / BP-007: server error displayed as-is
+  it("displays server error on action failure", async () => {
+    mockedRunAction.mockRejectedValueOnce(
+      new Error("Booking is immutable in state played"),
+    );
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "requested" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+    fireEvent.click(screen.getByText("Confirm"));
+    await waitFor(() =>
+      expect(
+        screen.getByText("Booking is immutable in state played"),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  // FR-013: displays booking details
+  it("displays booking detail fields", () => {
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({
+          performer_email: "alice@example.com",
+          performer_phone: "+1234",
+          notes: "Bring drums",
+        })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+    expect(screen.getByText("Main Stage")).toBeInTheDocument();
+    expect(screen.getByText("alice@example.com")).toBeInTheDocument();
+    expect(screen.getByText("+1234")).toBeInTheDocument();
+    expect(screen.getByText("Bring drums")).toBeInTheDocument();
+  });
+
+  // FR-013: optional fields hidden when absent
+  it("hides optional fields when not present", () => {
+    render(
+      <BookingDetailPanel
+        booking={makeBooking()}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+    expect(screen.queryByText("Email")).not.toBeInTheDocument();
+    expect(screen.queryByText("Phone")).not.toBeInTheDocument();
+    expect(screen.queryByText("Notes")).not.toBeInTheDocument();
+  });
+});

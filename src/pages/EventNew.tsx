@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { create, list } from "../api/client.ts";
 import type { EventCategory, VenueEvent } from "../api/types.ts";
-import { ActionButton, Field, PageHeader } from "../components/ui.tsx";
+import { ActionButton, Field } from "../components/ui.tsx";
 
 export default function EventNew() {
   const nav = useNavigate();
@@ -52,9 +52,9 @@ export default function EventNew() {
 
   return (
     <div>
-      <PageHeader title="New Event" />
+      {/* Title comes from top app bar */}
 
-      <div className="card bg-base-100 shadow-sm border border-base-200 max-w-lg">
+      <div className="card bg-base-100 rounded-2xl shadow-sm max-w-lg">
         <div className="card-body p-5 gap-4">
           <Field label="Event name *">
             <input

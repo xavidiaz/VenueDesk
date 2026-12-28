@@ -4,13 +4,8 @@ import { list } from "../api/client.ts";
 import type { Booking, VenueEvent } from "../api/types.ts";
 import { QuickAction, StatusBadge } from "../components/ui.tsx";
 import { formatDate, minutesToTime, formatDatetime } from "../utils/time.ts";
+import { BOOKING_STATE_TONES } from "../utils/booking.ts";
 
-const bookingTone: Record<string, string> = {
-  requested: "info",
-  confirmed: "warn",
-  played: "ok",
-  cancelled: "neutral",
-};
 const eventTone: Record<string, string> = {
   draft: "neutral",
   announced: "info",
@@ -45,14 +40,10 @@ export default function Home() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold tracking-tight">Welcome</h1>
-      <p className="text-base-content/60 mt-1 mb-7">
-        Manage your bookings, events and door — all in one place.
-      </p>
 
       {/* Quick actions */}
       <div className="flex flex-wrap gap-3 mb-8">
-        <QuickAction icon="🎤" label="New Booking" onClick={() => nav("/bookings/new")} />
+        <QuickAction icon="🎤" label="New Booking" onClick={() => nav("/bookings?panel=new")} />
         <QuickAction icon="📅" label="New Event" onClick={() => nav("/events/new")} />
         <QuickAction icon="🚪" label="Door Check-in" onClick={() => nav("/door")} />
         <QuickAction icon="📋" label="All Bookings" onClick={() => nav("/bookings")} />
@@ -72,7 +63,7 @@ export default function Home() {
               <div
                 key={b.id}
                 onClick={() => nav(`/bookings/${b.id}`)}
-                className="card card-side bg-base-100 border border-base-200 hover:border-primary/40 hover:shadow-md transition-all cursor-pointer"
+                className="card card-side bg-base-100 rounded-2xl shadow-sm hover:shadow-md transition-all cursor-pointer"
               >
                 <div className="card-body p-4 flex-row items-center justify-between gap-4">
                   <div>
@@ -82,7 +73,7 @@ export default function Home() {
                       {minutesToTime(b.end_minute)}
                     </p>
                   </div>
-                  <StatusBadge label={b.state} tone={bookingTone[b.state]} />
+                  <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
                 </div>
               </div>
             ))}
@@ -103,7 +94,7 @@ export default function Home() {
               <div
                 key={e.id}
                 onClick={() => nav(`/events/${e.id}`)}
-                className="card card-side bg-base-100 border border-base-200 hover:border-primary/40 hover:shadow-md transition-all cursor-pointer"
+                className="card card-side bg-base-100 rounded-2xl shadow-sm hover:shadow-md transition-all cursor-pointer"
               >
                 <div className="card-body p-4 flex-row items-center justify-between gap-4">
                   <div>

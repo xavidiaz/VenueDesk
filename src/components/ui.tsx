@@ -19,7 +19,7 @@ export function StatusBadge({
 }) {
   const cls = toneClass[tone] ?? "badge-neutral";
   return (
-    <span className={`badge ${cls} badge-sm font-semibold capitalize`}>
+    <span className={`badge ${cls} badge-sm font-semibold capitalize rounded-full`}>
       {label}
     </span>
   );
@@ -35,7 +35,7 @@ export function ActionButton({
   size = "md",
 }: {
   children: ReactNode;
-  onClick: () => void;
+  onClick?: () => void;
   variant?: "primary" | "danger" | "secondary";
   disabled?: boolean;
   size?: "sm" | "md";
@@ -71,7 +71,7 @@ export function QuickAction({
   return (
     <button
       onClick={onClick}
-      className="flex flex-col items-center gap-2 px-5 py-4 rounded-2xl bg-base-100 border border-base-300 hover:border-primary hover:bg-primary/5 hover:shadow-md active:scale-95 transition-all cursor-pointer min-w-28 text-center"
+      className="flex flex-col items-center gap-2 px-5 py-4 rounded-3xl bg-base-100 border border-base-300 hover:border-primary hover:bg-primary/5 hover:shadow-md active:scale-95 transition-all cursor-pointer min-w-28 text-center shadow-sm"
     >
       <span className="text-3xl">{icon}</span>
       <span className="text-xs font-semibold text-base-content">{label}</span>
@@ -106,23 +106,20 @@ export function Empty({ message }: { message: string }) {
 /* ── Page header ───────────────────────────────────────────────────────── */
 
 export function PageHeader({
-  title,
+  title: _title,
   right,
 }: {
   title: string;
   right?: ReactNode;
 }) {
-  return (
-    <div className="flex items-center justify-between mb-5">
-      <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
-      {right}
-    </div>
-  );
+  // Title now comes from the top app bar in Layout; render only the right
+  // slot (e.g. a FAB or action) when present.
+  return right ? <div className="flex justify-end mb-5">{right}</div> : null;
 }
 
-/* ── Filter tabs (segmented join) ──────────────────────────────────────── */
+/* ── Filter chips (M3 style, replaces segmented join) ──────────────────── */
 
-export function FilterTabs<T extends { label: string }>({
+export function FilterChips<T extends { label: string }>({
   filters,
   active,
   onChange,
@@ -132,17 +129,46 @@ export function FilterTabs<T extends { label: string }>({
   onChange: (i: number) => void;
 }) {
   return (
-    <div className="join flex-wrap gap-y-1 mb-5">
+    <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
       {filters.map((f, i) => (
         <button
           key={f.label}
           onClick={() => onChange(i)}
-          className={`btn btn-sm join-item ${i === active ? "btn-primary" : "btn-ghost border border-base-300"}`}
+          className={`btn btn-sm rounded-full whitespace-nowrap ${
+            i === active
+              ? "bg-primary/15 text-primary border-primary/30 font-semibold"
+              : "bg-base-100 border border-base-300 text-base-content/70"
+          }`}
         >
           {f.label}
         </button>
       ))}
     </div>
+  );
+}
+
+// Alias: page files still import FilterTabs; the sibling task will rename them.
+export const FilterTabs = FilterChips;
+
+/* ── FAB (Floating Action Button) ──────────────────────────────────────── */
+
+export function Fab({
+  onClick,
+  icon = "+",
+  label,
+}: {
+  onClick: () => void;
+  icon?: string;
+  label?: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      className="fixed bottom-20 right-4 z-30 btn btn-circle btn-primary btn-lg shadow-lg"
+    >
+      <span className="text-2xl leading-none">{icon}</span>
+    </button>
   );
 }
 
