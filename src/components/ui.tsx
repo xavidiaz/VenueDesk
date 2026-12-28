@@ -129,14 +129,14 @@ export function FilterChips<T extends { label: string; badge?: number }>({
   onChange: (i: number) => void;
 }) {
   return (
-    <div className="flex gap-2 overflow-x-auto pb-2 mb-4">
+    <>
       {filters.map((f, i) => (
         <button
           key={f.label}
           onClick={() => onChange(i)}
-          className={`btn btn-sm rounded-full whitespace-nowrap ${i === active
-            ? "bg-primary/15 text-primary border-primary/30 font-semibold"
-            : "bg-base-100 border border-base-300 text-base-content/70"
+          className={`btn btn-sm rounded-full whitespace-nowrap shrink-0 ${i === active
+              ? "bg-primary/15 text-primary border-primary/30 font-semibold"
+              : "bg-base-100 border border-base-300 text-base-content/70"
             }`}
         >
           {f.label}
@@ -145,7 +145,7 @@ export function FilterChips<T extends { label: string; badge?: number }>({
           )}
         </button>
       ))}
-    </div>
+    </>
   );
 }
 

@@ -61,6 +61,7 @@ export default function BookingsPage() {
   const [searchText, setSearchText] = useState(""); // VB-9 AC-1
   const [dateFrom, setDateFrom] = useState(""); // VB-9 AC-3
   const [dateTo, setDateTo] = useState(""); // VB-9 AC-3
+  const [showDateFilter, setShowDateFilter] = useState(false);
 
   // ── Booking list ──
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -196,17 +197,22 @@ export default function BookingsPage() {
         }}
       />
 
-      {/* Filter controls — single scrollable row */}
-      <div className="mb-2 flex items-center gap-2 overflow-x-auto pb-1">
+      {/* Search bar — full width */}
+      <div className="mb-2">
         <input
           type="text"
-          className="input input-bordered input-xs rounded-full min-w-32"
+          className="input input-bordered input-sm rounded-full w-full"
           placeholder="Search performer..."
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
         />
+      </div>
+
+      {/* Filter chips + stage + date toggle — one scrollable row */}
+      <div className="mb-2 flex items-center gap-2 overflow-x-auto pb-1">
+        <FilterTabs filters={filters} active={activeTab} onChange={setActiveTab} />
         <select
-          className="select select-bordered select-xs rounded-full"
+          className="select select-bordered select-xs rounded-full shrink-0"
           value={stageFilter}
           onChange={(e) => setStageFilter(e.target.value)}
           aria-label="Stage filter"
@@ -218,23 +224,35 @@ export default function BookingsPage() {
             </option>
           ))}
         </select>
-        <input
-          type="date"
-          className="input input-bordered input-xs rounded-full"
-          value={dateFrom}
-          onChange={(e) => setDateFrom(e.target.value)}
-          aria-label="From date"
-        />
-        <input
-          type="date"
-          className="input input-bordered input-xs rounded-full"
-          value={dateTo}
-          onChange={(e) => setDateTo(e.target.value)}
-          aria-label="To date"
-        />
+        <button
+          className={`btn btn-xs btn-circle shrink-0 ${showDateFilter || dateFrom || dateTo ? "btn-primary" : "btn-ghost"}`}
+          onClick={() => setShowDateFilter((v) => !v)}
+          aria-label="Toggle date filter"
+        >
+          📅
+        </button>
       </div>
 
-      <FilterTabs filters={filters} active={activeTab} onChange={setActiveTab} />
+      {/* Date range — collapsible */}
+      {showDateFilter && (
+        <div className="mb-2 flex items-center gap-2">
+          <input
+            type="date"
+            className="input input-bordered input-xs rounded-full flex-1"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            aria-label="From date"
+          />
+          <span className="text-xs text-base-content/50">–</span>
+          <input
+            type="date"
+            className="input input-bordered input-xs rounded-full flex-1"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            aria-label="To date"
+          />
+        </div>
+      )}
 
       {bookings.length === 0 ? (
         <Empty message="No bookings match this filter." />

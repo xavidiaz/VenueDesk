@@ -567,6 +567,9 @@ describe("BookingsPage", () => {
     // Switch to All tab first (date range makes most sense there)
     fireEvent.click(screen.getByText("All"));
 
+    // Open date filter toggle
+    fireEvent.click(screen.getByLabelText("Toggle date filter"));
+
     const fromDate = screen.getByLabelText("From date");
     const toDate = screen.getByLabelText("To date");
     fireEvent.change(fromDate, { target: { value: "2026-12-01" } });
