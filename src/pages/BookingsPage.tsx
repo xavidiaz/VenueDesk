@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router";
 import { list } from "../api/client";
 import type { FilterCondition } from "../api/client";
 import type { Booking, Stage } from "../api/types";
+import { rangesOverlap } from "../hooks/useOverlapCheck";
 import BookingDetailPanel from "../components/BookingDetailPanel";
 import BookingForm from "../components/BookingForm";
 import { SidePanel } from "../components/SidePanel";
@@ -123,6 +124,18 @@ export default function BookingsPage() {
       ? bookings.find((b) => b.id === selectedBookingId) ?? null
       : null;
 
+  // VB-6 AC-4: find bookings that overlap with the selected one
+  const overlappingBookings = selectedBooking
+    ? bookings.filter(
+      (b) =>
+        b.id !== selectedBooking.id &&
+        b.stage_id === selectedBooking.stage_id &&
+        b.day === selectedBooking.day &&
+        b.state !== "cancelled" &&
+        rangesOverlap(selectedBooking.start_minute, selectedBooking.end_minute, b.start_minute, b.end_minute),
+    )
+    : [];
+
   const activeStages = stages.filter((s) => s.active);
 
   function openDetail(bookingId: string) {
@@ -242,6 +255,7 @@ export default function BookingsPage() {
             stageName={stageMap.get(selectedBooking.stage_id) ?? "—"}
             onStateChanged={handleStateChanged}
             onEdit={handleEdit}
+            overlappingBookings={overlappingBookings}
           />
         )}
         {panelMode === "edit" && selectedBooking && (

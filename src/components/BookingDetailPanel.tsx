@@ -10,6 +10,7 @@ interface BookingDetailPanelProps {
   stageName: string;
   onStateChanged: () => void;
   onEdit: () => void;
+  overlappingBookings?: Booking[];
 }
 
 export default function BookingDetailPanel({
@@ -17,11 +18,13 @@ export default function BookingDetailPanel({
   stageName,
   onStateChanged,
   onEdit,
+  overlappingBookings = [],
 }: BookingDetailPanelProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function act(action: string) {
+  async function act(action: string, confirmMsg?: string) {
+    if (confirmMsg && !window.confirm(confirmMsg)) return;
     setBusy(true);
     setError("");
     try {
@@ -83,6 +86,17 @@ export default function BookingDetailPanel({
         </div>
       </div>
 
+      {/* VB-6 AC-4: overlap warning */}
+      {overlappingBookings.length > 0 && (
+        <div className="alert alert-warning mb-4 text-sm">
+          {overlappingBookings.map((ob) => (
+            <p key={ob.id}>
+              Overlaps with {ob.performer_name} at {minutesToTime(ob.start_minute)}–{minutesToTime(ob.end_minute)}
+            </p>
+          ))}
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-2">
         {booking.state === "requested" && (
           <>
@@ -90,7 +104,7 @@ export default function BookingDetailPanel({
               Confirm
             </ActionButton>
             <ActionButton
-              onClick={() => act("cancel_requested")}
+              onClick={() => act("cancel_requested", "Cancel this booking? It can no longer be changed afterwards.")}
               variant="danger"
               disabled={busy}
             >
@@ -100,11 +114,11 @@ export default function BookingDetailPanel({
         )}
         {booking.state === "confirmed" && (
           <>
-            <ActionButton onClick={() => act("mark_played")} disabled={busy}>
+            <ActionButton onClick={() => act("mark_played", "Mark this booking as played?")} disabled={busy}>
               Mark Played
             </ActionButton>
             <ActionButton
-              onClick={() => act("cancel_confirmed")}
+              onClick={() => act("cancel_confirmed", "Cancel this booking? It can no longer be changed afterwards.")}
               variant="danger"
               disabled={busy}
             >

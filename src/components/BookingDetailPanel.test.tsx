@@ -25,7 +25,7 @@ function makeBooking(overrides: Partial<Booking> = {}): Booking {
   };
 }
 
-const noop = () => {};
+const noop = () => { };
 
 describe("BookingDetailPanel", () => {
   // AC-012: requested → Confirm + Cancel
@@ -205,5 +205,118 @@ describe("BookingDetailPanel", () => {
     expect(screen.queryByText("Email")).not.toBeInTheDocument();
     expect(screen.queryByText("Phone")).not.toBeInTheDocument();
     expect(screen.queryByText("Notes")).not.toBeInTheDocument();
+  });
+
+  // ── VB-6: Review and confirm a booking request ────────────────────────
+
+  // VB-6 AC-4: overlap warning on detail view
+  it("shows overlap warning when overlapping bookings exist", () => {
+    const overlapping: Booking[] = [
+      makeBooking({ id: "other", performer_name: "Bob", start_minute: 1300, end_minute: 1400 }),
+    ];
+    render(
+      <BookingDetailPanel
+        booking={makeBooking()}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+        overlappingBookings={overlapping}
+      />,
+    );
+    expect(screen.getByText(/Overlaps with Bob/)).toBeInTheDocument();
+    expect(screen.getByText(/21:40–23:20/)).toBeInTheDocument();
+  });
+
+  // VB-6 AC-4: no overlap warning when no overlaps
+  it("shows no overlap warning when no overlapping bookings", () => {
+    render(
+      <BookingDetailPanel
+        booking={makeBooking()}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+        overlappingBookings={[]}
+      />,
+    );
+    expect(screen.queryByText(/Overlaps with/)).not.toBeInTheDocument();
+  });
+
+  // VB-6 AC-6: cancel shows confirm dialog
+  it("shows confirm dialog before cancelling a requested booking", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    mockedRunAction.mockResolvedValue({} as Booking);
+
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "requested" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("Cancel"));
+
+    await waitFor(() => {
+      expect(confirmSpy).toHaveBeenCalledWith(
+        "Cancel this booking? It can no longer be changed afterwards.",
+      );
+      expect(mockedRunAction).toHaveBeenCalledWith(
+        "venue_bookings_booking",
+        "cancel_requested",
+        "b1",
+      );
+    });
+
+    confirmSpy.mockRestore();
+  });
+
+  // VB-6 AC-6: cancel dialog dismissed does not call action
+  it("does not cancel when confirm dialog is dismissed", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "requested" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("Cancel"));
+
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(mockedRunAction).not.toHaveBeenCalled();
+
+    confirmSpy.mockRestore();
+  });
+
+  // VB-6 AC-6: mark_played also shows confirm dialog
+  it("shows confirm dialog before marking a booking as played", async () => {
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+    mockedRunAction.mockResolvedValue({} as Booking);
+
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "confirmed" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("Mark Played"));
+
+    await waitFor(() => {
+      expect(confirmSpy).toHaveBeenCalledWith("Mark this booking as played?");
+      expect(mockedRunAction).toHaveBeenCalledWith(
+        "venue_bookings_booking",
+        "mark_played",
+        "b1",
+      );
+    });
+
+    confirmSpy.mockRestore();
   });
 });
