@@ -243,169 +243,175 @@ export default function BookingsPage() {
 
   return (
     <div>
-      <Fab
-        label="New booking"
-        onClick={() => {
-          setSelectedBookingId(null);
-          setPanelMode("create");
-        }}
-      />
-
-      {/* Search + stage — one row */}
-      <div className="mb-2 flex items-center gap-2">
-        <div className="relative flex-[2]">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-base-content/50">
-            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
-          </span>
-          <input
-            type="text"
-            className="input input-bordered input-sm rounded-full w-full pl-10"
-            placeholder="Search performer..."
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-          />
+      {/* Sticky top bar with search + filters */}
+      <header className="sticky top-0 z-20 bg-base-100 shadow-sm px-4 pt-3 pb-2">
+        {/* Search + stage — one row */}
+        <div className="mb-2 flex items-center gap-2">
+          <div className="relative flex-[2]">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-base-content/50">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+            </span>
+            <input
+              type="text"
+              className="input input-bordered input-sm rounded-full w-full pl-10"
+              placeholder="Search performer..."
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+            />
+          </div>
+          <select
+            className="select select-bordered select-sm rounded-full flex-1 min-w-0"
+            value={stageFilter}
+            onChange={(e) => setStageFilter(e.target.value)}
+            aria-label="Stage filter"
+          >
+            <option value="">All stages</option>
+            {stages.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
         </div>
-        <select
-          className="select select-bordered select-sm rounded-full flex-1 min-w-0"
-          value={stageFilter}
-          onChange={(e) => setStageFilter(e.target.value)}
-          aria-label="Stage filter"
-        >
-          <option value="">All stages</option>
-          {stages.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </div>
 
-      {/* Filter chips */}
-      <div className="mb-2 flex items-center gap-2 overflow-x-auto pb-1">
-        <FilterTabs filters={filters} active={activeTab} onChange={setActiveTab} />
-      </div>
+        {/* Filter chips */}
+        <div className="flex items-center gap-2 overflow-x-auto">
+          <FilterTabs filters={filters} active={activeTab} onChange={setActiveTab} />
+        </div>
+      </header>
 
-      {/* Content area: loading → error → empty → list */}
-      {loading ? (
-        <SkeletonList />
-      ) : error ? (
-        <ErrorRetry message={error} onRetry={() => setRefreshKey((k) => k + 1)} />
-      ) : bookings.length === 0 ? (
-        <Empty
-          message={
-            activeTab === 1
-              ? "No bookings today."
-              : activeTab === 3
-                ? "No pending requests."
-                : activeTab === 4
-                  ? "No confirmed bookings."
-                  : "No bookings match this filter."
-          }
+      {/* Content area */}
+      <div className="px-4 pt-3 pb-20">
+        <Fab
+          label="New booking"
+          onClick={() => {
+            setSelectedBookingId(null);
+            setPanelMode("create");
+          }}
         />
-      ) : isTodayTab && groupedByStage.length > 0 ? (
-        <div className="flex flex-col gap-4">
-          {groupedByStage.map((group) => (
-            <div key={group.stageName} className="surface-container rounded-2xl p-3">
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-primary mb-2">
-                {group.stageName}
-              </h3>
-              <div className="flex flex-col gap-2">
-                {group.bookings.map((b) => (
-                  <div
-                    key={b.id}
-                    onClick={() => openDetail(b.id)}
-                    className="card card-side surface-container-low rounded-3xl shadow-sm hover:shadow-md transition-all cursor-pointer animate-card-enter"
-                    data-testid={`booking-card-${b.id}`}
-                  >
-                    <div className="card-body p-4 flex-row items-center justify-between gap-4">
-                      <div className="min-w-0">
-                        <p className="text-base font-semibold truncate">{b.performer_name}</p>
-                        <p className="text-xs text-base-content/60 mt-0.5">
-                          {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {b.state === "confirmed" && (
-                          <button
-                            data-testid={`mark-played-${b.id}`}
-                            onClick={(e) => handleInlineMarkPlayed(e, b.id)}
-                            className="btn btn-xs btn-success rounded-full"
-                          >
-                            ✓ Played
-                          </button>
-                        )}
-                        <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
+
+        {/* Content area: loading → error → empty → list */}
+        {loading ? (
+          <SkeletonList />
+        ) : error ? (
+          <ErrorRetry message={error} onRetry={() => setRefreshKey((k) => k + 1)} />
+        ) : bookings.length === 0 ? (
+          <Empty
+            message={
+              activeTab === 1
+                ? "No bookings today."
+                : activeTab === 3
+                  ? "No pending requests."
+                  : activeTab === 4
+                    ? "No confirmed bookings."
+                    : "No bookings match this filter."
+            }
+          />
+        ) : isTodayTab && groupedByStage.length > 0 ? (
+          <div className="flex flex-col gap-4">
+            {groupedByStage.map((group) => (
+              <div key={group.stageName} className="surface-container rounded-2xl p-3">
+                <h3 className="text-xs font-semibold uppercase tracking-widest text-primary mb-2">
+                  {group.stageName}
+                </h3>
+                <div className="flex flex-col gap-2">
+                  {group.bookings.map((b) => (
+                    <div
+                      key={b.id}
+                      onClick={() => openDetail(b.id)}
+                      className="card card-side surface-container-low rounded-3xl shadow-sm hover:shadow-md transition-all cursor-pointer animate-card-enter"
+                      data-testid={`booking-card-${b.id}`}
+                    >
+                      <div className="card-body p-4 flex-row items-center justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="text-base font-semibold truncate">{b.performer_name}</p>
+                          <p className="text-xs text-base-content/60 mt-0.5">
+                            {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {b.state === "confirmed" && (
+                            <button
+                              data-testid={`mark-played-${b.id}`}
+                              onClick={(e) => handleInlineMarkPlayed(e, b.id)}
+                              className="btn btn-xs btn-success rounded-full"
+                            >
+                              ✓ Played
+                            </button>
+                          )}
+                          <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-2">
-          {bookings.map((b) => (
-            <div
-              key={b.id}
-              onClick={() => openDetail(b.id)}
-              className="card card-side surface-container-low rounded-3xl shadow-sm hover:shadow-md transition-all cursor-pointer animate-card-enter"
-              data-testid={`booking-card-${b.id}`}
-            >
-              <div className="card-body p-4 flex-row items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-base font-semibold truncate">{b.performer_name}</p>
-                  <p className="text-xs text-base-content/60 mt-0.5">
-                    {stageMap.get(b.stage_id) ?? "—"} · {formatDate(b.day)} ·{" "}
-                    {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
-                  </p>
+                  ))}
                 </div>
-                <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
               </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Infinite scroll sentinel + end-of-list */}
-      {!loading && bookings.length > 0 && (
-        cursor ? (
-          <div ref={sentinelRef} className="py-4" data-testid="scroll-sentinel">
-            {loadingMore && <SkeletonList count={2} />}
+            ))}
           </div>
-        ) : bookings.length >= PAGE_SIZE ? (
-          <p className="text-center text-xs text-base-content/40 py-4" data-testid="end-of-list">
-            All {total} bookings loaded
-          </p>
-        ) : null
-      )}
+        ) : (
+          <div className="flex flex-col gap-2">
+            {bookings.map((b) => (
+              <div
+                key={b.id}
+                onClick={() => openDetail(b.id)}
+                className="card card-side surface-container-low rounded-3xl shadow-sm hover:shadow-md transition-all cursor-pointer animate-card-enter"
+                data-testid={`booking-card-${b.id}`}
+              >
+                <div className="card-body p-4 flex-row items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-base font-semibold truncate">{b.performer_name}</p>
+                    <p className="text-xs text-base-content/60 mt-0.5">
+                      {stageMap.get(b.stage_id) ?? "—"} · {formatDate(b.day)} ·{" "}
+                      {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
+                    </p>
+                  </div>
+                  <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
-      <SidePanel open={panelMode !== "closed"} onClose={closePanel}>
-        {panelMode === "detail" && selectedBooking && (
-          <BookingDetailPanel
-            booking={selectedBooking}
-            stageName={stageMap.get(selectedBooking.stage_id) ?? "—"}
-            onStateChanged={handleStateChanged}
-            onEdit={handleEdit}
-            overlappingBookings={overlappingBookings}
-          />
+        {/* Infinite scroll sentinel + end-of-list */}
+        {!loading && bookings.length > 0 && (
+          cursor ? (
+            <div ref={sentinelRef} className="py-4" data-testid="scroll-sentinel">
+              {loadingMore && <SkeletonList count={2} />}
+            </div>
+          ) : bookings.length >= PAGE_SIZE ? (
+            <p className="text-center text-xs text-base-content/40 py-4" data-testid="end-of-list">
+              All {total} bookings loaded
+            </p>
+          ) : null
         )}
-        {panelMode === "edit" && selectedBooking && (
-          <BookingForm
-            stages={activeStages}
-            booking={selectedBooking}
-            onSaved={handleSaved}
-            onCancel={() => setPanelMode("detail")}
-          />
-        )}
-        {panelMode === "create" && (
-          <BookingForm
-            stages={activeStages}
-            onSaved={handleSaved}
-            onCancel={closePanel}
-          />
-        )}
-      </SidePanel>
+
+        <SidePanel open={panelMode !== "closed"} onClose={closePanel}>
+          {panelMode === "detail" && selectedBooking && (
+            <BookingDetailPanel
+              booking={selectedBooking}
+              stageName={stageMap.get(selectedBooking.stage_id) ?? "—"}
+              onStateChanged={handleStateChanged}
+              onEdit={handleEdit}
+              overlappingBookings={overlappingBookings}
+            />
+          )}
+          {panelMode === "edit" && selectedBooking && (
+            <BookingForm
+              stages={activeStages}
+              booking={selectedBooking}
+              onSaved={handleSaved}
+              onCancel={() => setPanelMode("detail")}
+            />
+          )}
+          {panelMode === "create" && (
+            <BookingForm
+              stages={activeStages}
+              onSaved={handleSaved}
+              onCancel={closePanel}
+            />
+          )}
+        </SidePanel>
+      </div>
     </div>
   );
 }
