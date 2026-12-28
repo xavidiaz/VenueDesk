@@ -43,7 +43,7 @@ function makeBooking(overrides: Partial<Booking> = {}): Booking {
   };
 }
 
-const noop = () => {};
+const noop = () => { };
 
 describe("BookingForm", () => {
   beforeEach(() => {
@@ -340,5 +340,63 @@ describe("BookingForm", () => {
 
     const stageSelect = screen.getByLabelText("Stage") as HTMLSelectElement;
     expect(stageSelect.options).toHaveLength(0);
+  });
+
+  // ── VB-8: Handle booking changes ──────────────────────────────────────
+
+  // VB-8 AC-2: editing a confirmed booking preserves confirmed state
+  it("preserves confirmed state when editing a confirmed booking", async () => {
+    const confirmedBooking = makeBooking({ state: "confirmed" });
+    const savedBooking = { ...confirmedBooking, performer_name: "Updated Name", state: "confirmed" as const };
+    mockedUpdate.mockResolvedValue(savedBooking);
+    const onSaved = vi.fn();
+
+    render(
+      <BookingForm
+        stages={stages}
+        booking={confirmedBooking}
+        onSaved={onSaved}
+        onCancel={noop}
+      />,
+    );
+
+    const nameInput = screen.getByLabelText("Performer name") as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: "Updated Name" } });
+    fireEvent.click(screen.getByText("Update"));
+
+    await waitFor(() => {
+      expect(mockedUpdate).toHaveBeenCalled();
+      expect(onSaved).toHaveBeenCalledWith(
+        expect.objectContaining({ state: "confirmed" }),
+      );
+    });
+  });
+
+  // VB-8 AC-3: editing a requested booking preserves requested state
+  it("preserves requested state when editing a requested booking", async () => {
+    const requestedBooking = makeBooking({ state: "requested" });
+    const savedBooking = { ...requestedBooking, performer_name: "Updated Name", state: "requested" as const };
+    mockedUpdate.mockResolvedValue(savedBooking);
+    const onSaved = vi.fn();
+
+    render(
+      <BookingForm
+        stages={stages}
+        booking={requestedBooking}
+        onSaved={onSaved}
+        onCancel={noop}
+      />,
+    );
+
+    const nameInput = screen.getByLabelText("Performer name") as HTMLInputElement;
+    fireEvent.change(nameInput, { target: { value: "Updated Name" } });
+    fireEvent.click(screen.getByText("Update"));
+
+    await waitFor(() => {
+      expect(mockedUpdate).toHaveBeenCalled();
+      expect(onSaved).toHaveBeenCalledWith(
+        expect.objectContaining({ state: "requested" }),
+      );
+    });
   });
 });
