@@ -17,7 +17,7 @@ import {
   SkeletonList,
   StatusBadge,
 } from "../components/ui";
-import { BOOKING_STATE_TONES } from "../utils/booking";
+import { BOOKING_STATE_TONES, BOOKING_STATE_LABELS, getDisplayState } from "../utils/booking";
 import { formatDate, minutesToTime, today } from "../utils/time";
 
 // Filter tab definitions (FR-003)
@@ -240,25 +240,31 @@ export default function BookingsPage() {
 
   // VB-12: swipe action helper — returns right/left handlers based on booking state
   function swipeHandlers(b: Booking) {
+    const ds = getDisplayState(b);
+
     const right: (() => Promise<void>) | undefined =
-      b.state === "requested"
+      ds === "requested"
         ? async () => { await runAction("venue_bookings_booking", "confirm", b.id); setRefreshKey((k) => k + 1); }
-        : b.state === "confirmed"
+        : ds === "auto_played"
           ? async () => {
-            if (!window.confirm("Mark this booking as played?")) return;
-            await runAction("venue_bookings_booking", "mark_played", b.id);
+            await runAction("venue_bookings_booking", "no_show", b.id);
             setRefreshKey((k) => k + 1);
           }
-          : undefined;
+          : ds === "no_show"
+            ? async () => {
+              await runAction("venue_bookings_booking", "undo_no_show", b.id);
+              setRefreshKey((k) => k + 1);
+            }
+            : undefined;
 
     const left: (() => Promise<void>) | undefined =
-      b.state === "requested"
+      ds === "requested"
         ? async () => {
           if (!window.confirm("Cancel this booking?")) return;
           await runAction("venue_bookings_booking", "cancel_requested", b.id);
           setRefreshKey((k) => k + 1);
         }
-        : b.state === "confirmed"
+        : ds === "confirmed"
           ? async () => {
             if (!window.confirm("Cancel this booking?")) return;
             await runAction("venue_bookings_booking", "cancel_confirmed", b.id);
@@ -266,8 +272,12 @@ export default function BookingsPage() {
           }
           : undefined;
 
-    const rightLabel = b.state === "requested" ? "Confirm" : b.state === "confirmed" ? "Played" : undefined;
-    const leftLabel = (b.state === "requested" || b.state === "confirmed") ? "Cancel" : undefined;
+    const rightLabel =
+      ds === "requested" ? "Confirm"
+        : ds === "auto_played" ? "No-show"
+          : ds === "no_show" ? "Undo"
+            : undefined;
+    const leftLabel = (ds === "requested" || ds === "confirmed") ? "Cancel" : undefined;
 
     return { onSwipeRight: right, onSwipeLeft: left, rightLabel, leftLabel };
   }
@@ -392,7 +402,7 @@ export default function BookingsPage() {
                               {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
                             </p>
                           </div>
-                          <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
+                          <StatusBadge label={BOOKING_STATE_LABELS[getDisplayState(b)]} tone={BOOKING_STATE_TONES[getDisplayState(b)]} />
                         </div>
                       </SwipeableCard>
                     );
@@ -424,7 +434,7 @@ export default function BookingsPage() {
                         {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
                       </p>
                     </div>
-                    <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
+                    <StatusBadge label={BOOKING_STATE_LABELS[getDisplayState(b)]} tone={BOOKING_STATE_TONES[getDisplayState(b)]} />
                   </div>
                 </SwipeableCard>
               );

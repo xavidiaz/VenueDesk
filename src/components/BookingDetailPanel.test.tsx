@@ -17,7 +17,7 @@ function makeBooking(overrides: Partial<Booking> = {}): Booking {
     id: "b1",
     stage_id: "s1",
     performer_name: "Alice",
-    day: "2026-06-15",
+    day: "2099-06-15",
     start_minute: 1260,
     end_minute: 1380,
     state: "requested",
@@ -43,8 +43,8 @@ describe("BookingDetailPanel", () => {
     expect(screen.queryByText("Mark Played")).not.toBeInTheDocument();
   });
 
-  // AC-013: confirmed → Mark Played + Cancel
-  it("shows Mark Played and Cancel buttons for confirmed booking", () => {
+  // AC-013: confirmed → Cancel (no Mark Played — VB-14 auto-played)
+  it("shows Cancel button for confirmed booking", () => {
     render(
       <BookingDetailPanel
         booking={makeBooking({ state: "confirmed" })}
@@ -53,8 +53,8 @@ describe("BookingDetailPanel", () => {
         onEdit={noop}
       />,
     );
-    expect(screen.getByText("Mark Played")).toBeInTheDocument();
     expect(screen.getByText("Cancel")).toBeInTheDocument();
+    expect(screen.queryByText("Mark Played")).not.toBeInTheDocument();
     expect(screen.queryByText("Confirm")).not.toBeInTheDocument();
   });
 
@@ -292,31 +292,35 @@ describe("BookingDetailPanel", () => {
     confirmSpy.mockRestore();
   });
 
-  // VB-6 AC-6: mark_played also shows confirm dialog
-  it("shows confirm dialog before marking a booking as played", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
-    mockedRunAction.mockResolvedValue({} as Booking);
-
+  // VB-14: auto-played booking shows Mark No-show button
+  it("shows Mark No-show button for auto-played booking", () => {
+    // Use a past date so getDisplayState returns auto_played
     render(
       <BookingDetailPanel
-        booking={makeBooking({ state: "confirmed" })}
+        booking={makeBooking({ state: "confirmed", day: "2020-01-01", end_minute: 1380 })}
         stageName="Main Stage"
         onStateChanged={noop}
         onEdit={noop}
       />,
     );
 
-    fireEvent.click(screen.getByText("Mark Played"));
+    expect(screen.getByText("Mark No-show")).toBeInTheDocument();
+    expect(screen.queryByText("Cancel")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mark Played")).not.toBeInTheDocument();
+  });
 
-    await waitFor(() => {
-      expect(confirmSpy).toHaveBeenCalledWith("Mark this booking as played?");
-      expect(mockedRunAction).toHaveBeenCalledWith(
-        "venue_bookings_booking",
-        "mark_played",
-        "b1",
-      );
-    });
+  // VB-14: no_show booking shows Undo No-show button
+  it("shows Undo No-show button for no_show booking", () => {
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "no_show" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
 
-    confirmSpy.mockRestore();
+    expect(screen.getByText("Undo No-show")).toBeInTheDocument();
+    expect(screen.queryByText("Cancel")).not.toBeInTheDocument();
   });
 });

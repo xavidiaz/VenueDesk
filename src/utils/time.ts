@@ -36,3 +36,10 @@ export function timeToMinutes(t: string): number {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + m;
 }
+
+/** True if the given day + end minute is in the past. */
+export function isPast(day: string, endMinute: number): boolean {
+  const endDate = new Date(`${day}T00:00:00`);
+  endDate.setMinutes(endMinute);
+  return endDate.getTime() < Date.now();
+}

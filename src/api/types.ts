@@ -6,7 +6,7 @@ export interface Stage {
   active: boolean;
 }
 
-export type BookingState = "requested" | "confirmed" | "played" | "cancelled";
+export type BookingState = "requested" | "confirmed" | "played" | "cancelled" | "no_show";
 
 export interface Booking {
   id: string;

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { runAction } from "../api/client";
 import type { Booking } from "../api/types";
-import { BOOKING_STATE_TONES } from "../utils/booking";
+import { BOOKING_STATE_TONES, BOOKING_STATE_LABELS, getDisplayState } from "../utils/booking";
 import { formatDate, minutesToTime } from "../utils/time";
 import { ActionButton, StatusBadge } from "./ui";
 
@@ -37,16 +37,16 @@ export default function BookingDetailPanel({
     }
   }
 
-  const editable =
-    booking.state === "requested" || booking.state === "confirmed";
+  const ds = getDisplayState(booking);
+  const editable = ds === "requested" || ds === "confirmed";
 
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-lg font-bold">{booking.performer_name}</h2>
         <StatusBadge
-          label={booking.state}
-          tone={BOOKING_STATE_TONES[booking.state]}
+          label={BOOKING_STATE_LABELS[ds]}
+          tone={BOOKING_STATE_TONES[ds]}
         />
       </div>
 
@@ -112,11 +112,8 @@ export default function BookingDetailPanel({
             </ActionButton>
           </>
         )}
-        {booking.state === "confirmed" && (
+        {ds === "confirmed" && (
           <>
-            <ActionButton onClick={() => act("mark_played", "Mark this booking as played?")} disabled={busy}>
-              Mark Played
-            </ActionButton>
             <ActionButton
               onClick={() => act("cancel_confirmed", "Cancel this booking? It can no longer be changed afterwards.")}
               variant="danger"
@@ -125,6 +122,16 @@ export default function BookingDetailPanel({
               Cancel
             </ActionButton>
           </>
+        )}
+        {ds === "auto_played" && (
+          <ActionButton onClick={() => act("no_show")} disabled={busy}>
+            Mark No-show
+          </ActionButton>
+        )}
+        {ds === "no_show" && (
+          <ActionButton onClick={() => act("undo_no_show")} disabled={busy}>
+            Undo No-show
+          </ActionButton>
         )}
         {editable && (
           <ActionButton onClick={onEdit} variant="secondary">

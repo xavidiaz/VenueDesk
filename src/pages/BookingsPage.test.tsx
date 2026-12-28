@@ -89,7 +89,7 @@ function makeBooking(overrides: Partial<Booking> = {}): Booking {
     id: "b1",
     stage_id: "s1",
     performer_name: "Test Act",
-    day: "2026-12-28",
+    day: "2099-12-28",
     start_minute: 1260,
     end_minute: 1380,
     state: "requested",
@@ -143,7 +143,7 @@ describe("BookingsPage", () => {
     const callsBefore = mockedSearch.mock.calls.length;
 
     // Click "Requested" tab
-    fireEvent.click(screen.getByText("Requested"));
+    fireEvent.click(screen.getAllByText("Requested")[0]);
 
     await waitFor(() => {
       const callsAfter = mockedSearch.mock.calls.length;
@@ -425,7 +425,7 @@ describe("BookingsPage", () => {
     });
 
     // The Requested tab should show a count badge
-    const requestedTab = screen.getByText("Requested").closest("button");
+    const requestedTab = screen.getAllByText("Requested")[0].closest("button");
     expect(requestedTab?.textContent).toContain("2");
   });
 
