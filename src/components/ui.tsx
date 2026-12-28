@@ -119,7 +119,7 @@ export function PageHeader({
 
 /* ── Filter chips (M3 style, replaces segmented join) ──────────────────── */
 
-export function FilterChips<T extends { label: string }>({
+export function FilterChips<T extends { label: string; badge?: number }>({
   filters,
   active,
   onChange,
@@ -134,13 +134,15 @@ export function FilterChips<T extends { label: string }>({
         <button
           key={f.label}
           onClick={() => onChange(i)}
-          className={`btn btn-sm rounded-full whitespace-nowrap ${
-            i === active
+          className={`btn btn-sm rounded-full whitespace-nowrap ${i === active
               ? "bg-primary/15 text-primary border-primary/30 font-semibold"
               : "bg-base-100 border border-base-300 text-base-content/70"
-          }`}
+            }`}
         >
           {f.label}
+          {f.badge != null && f.badge > 0 && (
+            <span className="badge badge-sm badge-primary ml-1">{f.badge}</span>
+          )}
         </button>
       ))}
     </div>

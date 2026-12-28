@@ -15,8 +15,8 @@ import {
 import { BOOKING_STATE_TONES } from "../utils/booking";
 import { formatDate, minutesToTime, today } from "../utils/time";
 
-// Same 5 filter tabs as BookingsList (FR-003 / BP-005)
-const filters: { label: string; conditions: FilterCondition[] }[] = [
+// Filter tab definitions (FR-003)
+const baseFilters: { label: string; conditions: FilterCondition[] }[] = [
   { label: "All", conditions: [] },
   { label: "Today", conditions: [{ field: "day", op: "eq", value: today() }] },
   {
@@ -55,7 +55,7 @@ export default function BookingsPage() {
   }, []);
 
   // ── Filters ──
-  const [activeTab, setActiveTab] = useState(2); // BP-005: default "Coming up"
+  const [activeTab, setActiveTab] = useState(1); // VB-5 AC-1: default "Today"
   const [stageFilter, setStageFilter] = useState("");
 
   // ── Booking list ──
@@ -64,7 +64,7 @@ export default function BookingsPage() {
 
   useEffect(() => {
     const conditions: FilterCondition[] = [
-      ...filters[activeTab].conditions,
+      ...baseFilters[activeTab].conditions,
     ];
     if (stageFilter) {
       conditions.push({ field: "stage_id", op: "eq", value: stageFilter });
@@ -77,6 +77,32 @@ export default function BookingsPage() {
       ],
     }).then(setBookings);
   }, [activeTab, stageFilter, refreshKey]);
+
+  // VB-5 AC-4: count badge on Requested tab
+  const requestedCount = bookings.filter((b) => b.state === "requested").length;
+  const filters = baseFilters.map((f) =>
+    f.label === "Requested" && requestedCount > 0
+      ? { ...f, badge: requestedCount }
+      : f,
+  );
+
+  // VB-5 AC-2: group by stage when Today tab is active
+  const isTodayTab = activeTab === 1;
+  const groupedByStage: { stageName: string; bookings: Booking[] }[] = [];
+  if (isTodayTab && bookings.length > 0) {
+    const groups = new Map<string, Booking[]>();
+    for (const b of bookings) {
+      const key = b.stage_id;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(b);
+    }
+    for (const [stageId, stageBookings] of groups) {
+      groupedByStage.push({
+        stageName: stageMap.get(stageId) ?? "Unknown",
+        bookings: stageBookings,
+      });
+    }
+  }
 
   // ── Panel state machine ──
   const [panelMode, setPanelMode] = useState<PanelMode>("closed");
@@ -154,6 +180,37 @@ export default function BookingsPage() {
 
       {bookings.length === 0 ? (
         <Empty message="No bookings match this filter." />
+      ) : isTodayTab && groupedByStage.length > 0 ? (
+        /* VB-5 AC-2: grouped by stage */
+        <div className="flex flex-col gap-4">
+          {groupedByStage.map((group) => (
+            <div key={group.stageName}>
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-base-content/50 mb-2">
+                {group.stageName}
+              </h3>
+              <div className="flex flex-col gap-2">
+                {group.bookings.map((b) => (
+                  <div
+                    key={b.id}
+                    onClick={() => openDetail(b.id)}
+                    className="card card-side bg-base-100 rounded-2xl shadow-sm hover:shadow-md transition-all cursor-pointer"
+                    data-testid={`booking-card-${b.id}`}
+                  >
+                    <div className="card-body p-4 flex-row items-center justify-between gap-4">
+                      <div>
+                        <p className="font-semibold">{b.performer_name}</p>
+                        <p className="text-xs text-base-content/60 mt-0.5">
+                          {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
+                        </p>
+                      </div>
+                      <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       ) : (
         <div className="flex flex-col gap-2">
           {bookings.map((b) => (
@@ -171,10 +228,7 @@ export default function BookingsPage() {
                     {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
                   </p>
                 </div>
-                <StatusBadge
-                  label={b.state}
-                  tone={BOOKING_STATE_TONES[b.state]}
-                />
+                <StatusBadge label={b.state} tone={BOOKING_STATE_TONES[b.state]} />
               </div>
             </div>
           ))}

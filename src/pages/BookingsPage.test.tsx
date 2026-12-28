@@ -365,4 +365,81 @@ describe("BookingsPage", () => {
       { field: "start_minute", dir: "asc" },
     ]);
   });
+
+  // ── VB-5: Daily booking overview ──────────────────────────────────────
+
+  // VB-5 AC-1: Default to "Today" filter tab
+  it("defaults to Today filter tab", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+
+    // The "Today" chip/tab should be active (has primary styling)
+    const todayTab = screen.getByText("Today");
+    expect(todayTab.closest("button")).toHaveClass("bg-primary/15");
+  });
+
+  // VB-5 AC-1: Default tab fetches with day=today filter
+  it("fetches bookings with day=today filter by default", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(mockedList).toHaveBeenCalled();
+    });
+
+    const bookingCall = mockedList.mock.calls.find(
+      (c) => c[0] === "venue_bookings_booking",
+    );
+    expect(bookingCall?.[1]?.filter).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: "day", op: "eq" }),
+      ]),
+    );
+  });
+
+  // VB-5 AC-2: Today view groups bookings by stage
+  it("groups bookings by stage under Today filter", async () => {
+    const todayBookings: Booking[] = [
+      makeBooking({ id: "t1", stage_id: "s1", performer_name: "Act A", state: "confirmed" }),
+      makeBooking({ id: "t2", stage_id: "s1", performer_name: "Act B", state: "requested" }),
+      makeBooking({ id: "t3", stage_id: "s2", performer_name: "Act C", state: "confirmed" }),
+    ];
+    mockedList.mockImplementation((model: string) => {
+      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
+      return Promise.resolve(todayBookings);
+    });
+
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Act A")).toBeInTheDocument();
+    });
+
+    // Stage headings should appear as h3 elements
+    const headings = screen.getAllByRole("heading", { level: 3 });
+    const headingTexts = headings.map((h) => h.textContent);
+    expect(headingTexts).toContain("Main Stage");
+    expect(headingTexts).toContain("Bar Stage");
+  });
+
+  // VB-5 AC-4: Count badge on Requested tab
+  it("shows request count badge on Requested tab", async () => {
+    const mixedBookings: Booking[] = [
+      makeBooking({ id: "r1", state: "requested", performer_name: "Req 1" }),
+      makeBooking({ id: "r2", state: "requested", performer_name: "Req 2" }),
+      makeBooking({ id: "r3", state: "confirmed", performer_name: "Conf 1" }),
+    ];
+    mockedList.mockImplementation((model: string) => {
+      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
+      return Promise.resolve(mixedBookings);
+    });
+
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Req 1")).toBeInTheDocument();
+    });
+
+    // The Requested tab should show a count badge
+    const requestedTab = screen.getByText("Requested").closest("button");
+    expect(requestedTab?.textContent).toContain("2");
+  });
 });
