@@ -241,9 +241,8 @@ describe("BookingDetailPanel", () => {
     expect(screen.queryByText(/Overlaps with/)).not.toBeInTheDocument();
   });
 
-  // VB-6 AC-6: cancel shows confirm dialog
-  it("shows confirm dialog before cancelling a requested booking", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+  // VB-6 AC-6: cancel calls action directly (no confirm dialog — undo snackbar handles mistakes)
+  it("calls cancel_requested when Cancel is clicked on requested booking", async () => {
     mockedRunAction.mockResolvedValue({} as Booking);
 
     render(
@@ -258,38 +257,12 @@ describe("BookingDetailPanel", () => {
     fireEvent.click(screen.getByText("Cancel"));
 
     await waitFor(() => {
-      expect(confirmSpy).toHaveBeenCalledWith(
-        "Cancel this booking? It can no longer be changed afterwards.",
-      );
       expect(mockedRunAction).toHaveBeenCalledWith(
         "venue_bookings_booking",
         "cancel_requested",
         "b1",
       );
     });
-
-    confirmSpy.mockRestore();
-  });
-
-  // VB-6 AC-6: cancel dialog dismissed does not call action
-  it("does not cancel when confirm dialog is dismissed", async () => {
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
-
-    render(
-      <BookingDetailPanel
-        booking={makeBooking({ state: "requested" })}
-        stageName="Main Stage"
-        onStateChanged={noop}
-        onEdit={noop}
-      />,
-    );
-
-    fireEvent.click(screen.getByText("Cancel"));
-
-    expect(confirmSpy).toHaveBeenCalled();
-    expect(mockedRunAction).not.toHaveBeenCalled();
-
-    confirmSpy.mockRestore();
   });
 
   // VB-14: auto-played booking shows Mark No-show button

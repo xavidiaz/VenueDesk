@@ -23,8 +23,7 @@ export default function BookingDetailPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function act(action: string, confirmMsg?: string) {
-    if (confirmMsg && !window.confirm(confirmMsg)) return;
+  async function act(action: string) {
     setBusy(true);
     setError("");
     try {
@@ -104,7 +103,7 @@ export default function BookingDetailPanel({
               Confirm
             </ActionButton>
             <ActionButton
-              onClick={() => act("cancel_requested", "Cancel this booking? It can no longer be changed afterwards.")}
+              onClick={() => act("cancel_requested")}
               variant="danger"
               disabled={busy}
             >
@@ -115,7 +114,7 @@ export default function BookingDetailPanel({
         {ds === "confirmed" && (
           <>
             <ActionButton
-              onClick={() => act("cancel_confirmed", "Cancel this booking? It can no longer be changed afterwards.")}
+              onClick={() => act("cancel_confirmed")}
               variant="danger"
               disabled={busy}
             >

@@ -260,13 +260,11 @@ export default function BookingsPage() {
     const left: (() => Promise<void>) | undefined =
       ds === "requested"
         ? async () => {
-          if (!window.confirm("Cancel this booking?")) return;
           await runAction("venue_bookings_booking", "cancel_requested", b.id);
           setRefreshKey((k) => k + 1);
         }
         : ds === "confirmed"
           ? async () => {
-            if (!window.confirm("Cancel this booking?")) return;
             await runAction("venue_bookings_booking", "cancel_confirmed", b.id);
             setRefreshKey((k) => k + 1);
           }
