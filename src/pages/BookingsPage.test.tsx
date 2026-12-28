@@ -209,7 +209,7 @@ describe("BookingsPage", () => {
       expect(screen.getByText("Alpha")).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByLabelText("+ New"));
+    fireEvent.click(screen.getByLabelText("New booking"));
     expect(screen.getByTestId("side-panel")).toBeInTheDocument();
     expect(screen.getByTestId("create-form")).toBeInTheDocument();
   });
@@ -244,7 +244,7 @@ describe("BookingsPage", () => {
     });
 
     // Open create panel
-    fireEvent.click(screen.getByLabelText("+ New"));
+    fireEvent.click(screen.getByLabelText("New booking"));
     expect(screen.getByTestId("create-form")).toBeInTheDocument();
 
     const callsBefore = mockedSearch.mock.calls.length;

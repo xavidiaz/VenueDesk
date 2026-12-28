@@ -244,7 +244,7 @@ export default function BookingsPage() {
   return (
     <div>
       <Fab
-        label="+ New"
+        label="New booking"
         onClick={() => {
           setSelectedBookingId(null);
           setPanelMode("create");
@@ -253,13 +253,18 @@ export default function BookingsPage() {
 
       {/* Search + stage — one row */}
       <div className="mb-2 flex items-center gap-2">
-        <input
-          type="text"
-          className="input input-bordered input-sm rounded-full flex-[2]"
-          placeholder="Search performer..."
-          value={searchText}
-          onChange={(e) => setSearchText(e.target.value)}
-        />
+        <div className="relative flex-[2]">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none text-base-content/50">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+          </span>
+          <input
+            type="text"
+            className="input input-bordered input-sm rounded-full w-full pl-10"
+            placeholder="Search performer..."
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+          />
+        </div>
         <select
           className="select select-bordered select-sm rounded-full flex-1 min-w-0"
           value={stageFilter}
@@ -300,8 +305,8 @@ export default function BookingsPage() {
       ) : isTodayTab && groupedByStage.length > 0 ? (
         <div className="flex flex-col gap-4">
           {groupedByStage.map((group) => (
-            <div key={group.stageName}>
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-base-content/50 mb-2">
+            <div key={group.stageName} className="surface-container rounded-2xl p-3">
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-primary mb-2">
                 {group.stageName}
               </h3>
               <div className="flex flex-col gap-2">
@@ -309,12 +314,12 @@ export default function BookingsPage() {
                   <div
                     key={b.id}
                     onClick={() => openDetail(b.id)}
-                    className="card card-side bg-base-100 rounded-2xl shadow-sm hover:shadow-md transition-all cursor-pointer"
+                    className="card card-side surface-container-low rounded-3xl shadow-sm hover:shadow-md transition-all cursor-pointer animate-card-enter"
                     data-testid={`booking-card-${b.id}`}
                   >
                     <div className="card-body p-4 flex-row items-center justify-between gap-4">
                       <div className="min-w-0">
-                        <p className="font-semibold truncate">{b.performer_name}</p>
+                        <p className="text-base font-semibold truncate">{b.performer_name}</p>
                         <p className="text-xs text-base-content/60 mt-0.5">
                           {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
                         </p>
@@ -344,12 +349,12 @@ export default function BookingsPage() {
             <div
               key={b.id}
               onClick={() => openDetail(b.id)}
-              className="card card-side bg-base-100 rounded-2xl shadow-sm hover:shadow-md transition-all cursor-pointer"
+              className="card card-side surface-container-low rounded-3xl shadow-sm hover:shadow-md transition-all cursor-pointer animate-card-enter"
               data-testid={`booking-card-${b.id}`}
             >
               <div className="card-body p-4 flex-row items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="font-semibold truncate">{b.performer_name}</p>
+                  <p className="text-base font-semibold truncate">{b.performer_name}</p>
                   <p className="text-xs text-base-content/60 mt-0.5">
                     {stageMap.get(b.stage_id) ?? "—"} · {formatDate(b.day)} ·{" "}
                     {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}

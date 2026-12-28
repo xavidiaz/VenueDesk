@@ -48,3 +48,81 @@
   --depth: 1;
   --noise: 0;
 }
+
+/* ── M3 Expressive color containers ────────────────────────────────── */
+:root {
+  --m3-primary-container: oklch(0.90 0.06 275);
+  --m3-secondary-container: oklch(0.90 0.06 70);
+  --m3-tertiary-container: oklch(0.88 0.06 150);
+  --m3-surface-container: oklch(0.95 0.006 275);
+  --m3-surface-container-low: oklch(0.97 0.004 275);
+}
+
+/* ── M3 Expressive spring timing functions ─────────────────────────── */
+:root {
+  --spring-expressive: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --spring-spatial: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  --ease-expressive: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* ── M3 Expressive animations ──────────────────────────────────────── */
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes played-pulse {
+  0% { box-shadow: 0 0 0 0 oklch(0.58 0.17 150 / 0.4); }
+  70% { box-shadow: 0 0 0 10px oklch(0.58 0.17 150 / 0); }
+  100% { box-shadow: 0 0 0 0 oklch(0.58 0.17 150 / 0); }
+}
+
+@keyframes badge-bounce {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+@keyframes fab-press {
+  0% { transform: scale(1); }
+  50% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+
+.animate-card-enter {
+  animation: card-enter 0.3s var(--spring-expressive) both;
+}
+
+.animate-played-pulse {
+  animation: played-pulse 0.6s var(--ease-expressive);
+}
+
+.animate-badge-bounce {
+  animation: badge-bounce 0.3s var(--spring-spatial);
+}
+
+.animate-fab-press:active {
+  animation: fab-press 0.15s var(--spring-spatial);
+}
+
+/* Staggered card enter — each card delays based on index */
+.animate-card-enter:nth-child(1) { animation-delay: 0ms; }
+.animate-card-enter:nth-child(2) { animation-delay: 40ms; }
+.animate-card-enter:nth-child(3) { animation-delay: 80ms; }
+.animate-card-enter:nth-child(4) { animation-delay: 120ms; }
+.animate-card-enter:nth-child(5) { animation-delay: 160ms; }
+.animate-card-enter:nth-child(n+6) { animation-delay: 200ms; }
+
+/* ── M3 Expressive surface containers ──────────────────────────────── */
+.surface-container {
+  background-color: var(--m3-surface-container);
+}
+.surface-container-low {
+  background-color: var(--m3-surface-container-low);
+}

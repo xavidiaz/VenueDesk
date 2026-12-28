@@ -3,11 +3,14 @@ import type { ReactNode } from "react";
 /* ── Status badge ──────────────────────────────────────────────────────── */
 
 const toneClass: Record<string, string> = {
-  info: "badge-info",
-  warn: "badge-warning",
-  ok: "badge-success",
-  neutral: "badge-neutral",
-  danger: "badge-error",
+  info:    "bg-[var(--m3-primary-container)] text-primary",
+  warning: "bg-[var(--m3-secondary-container)] text-secondary",
+  warn:    "bg-[var(--m3-secondary-container)] text-secondary",
+  success: "bg-[var(--m3-tertiary-container)] text-success",
+  ok:      "bg-[var(--m3-tertiary-container)] text-success",
+  neutral: "bg-base-200 text-base-content/60",
+  error:   "bg-error/20 text-error",
+  danger:  "bg-error/20 text-error",
 };
 
 export function StatusBadge({
@@ -17,10 +20,12 @@ export function StatusBadge({
   label: string;
   tone?: string;
 }) {
-  const cls = toneClass[tone] ?? "badge-neutral";
+  const cls = toneClass[tone] ?? "bg-base-200 text-base-content/60";
   return (
-    <span className={`badge ${cls} badge-sm font-semibold capitalize rounded-full`}>
-      {label}
+    <span className="animate-badge-bounce">
+      <span className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold capitalize rounded-full ${cls}`}>
+        {label}
+      </span>
     </span>
   );
 }
@@ -166,10 +171,11 @@ export function Fab({
   return (
     <button
       onClick={onClick}
-      aria-label={label}
-      className="fixed bottom-6 right-4 z-30 btn btn-circle btn-primary btn-lg shadow-lg"
+      aria-label={label ?? "action"}
+      className="fixed bottom-6 right-4 z-30 btn animate-fab-press rounded-2xl h-14 w-auto min-w-14 px-4 shadow-lg bg-[var(--m3-primary-container)] text-primary border-0 hover:brightness-95 active:scale-95 transition-transform flex items-center gap-2"
     >
       <span className="text-2xl leading-none">{icon}</span>
+      {label && <span className="text-sm font-semibold tracking-wide">{label}</span>}
     </button>
   );
 }
@@ -197,7 +203,7 @@ export function Field({
 
 export function SkeletonCard() {
   return (
-    <div className="card bg-base-100 rounded-2xl shadow-sm p-4 animate-pulse">
+    <div className="surface-container-low rounded-3xl shadow-sm p-4 animate-pulse">
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1">
           <div className="h-4 bg-base-300 rounded w-32 mb-2" />

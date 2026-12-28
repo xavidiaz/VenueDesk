@@ -39,8 +39,9 @@ export function SidePanel({
 
       {/* Panel */}
       <div
-        className={`relative z-10 flex h-full w-full flex-col bg-base-100 shadow-xl md:max-w-md transition-transform duration-300 ease-out ${visible ? "translate-x-0" : "translate-x-full"
+        className={`relative z-10 flex h-full w-full flex-col bg-base-100 shadow-xl md:max-w-md transition-transform duration-300 ${visible ? "translate-x-0" : "translate-x-full"
           }`}
+        style={{ transitionTimingFunction: 'var(--spring-expressive)' }}
       >
         {/* Header with close button */}
         <div className="flex items-center justify-end p-3">
