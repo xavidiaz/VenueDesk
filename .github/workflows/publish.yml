@@ -1,10 +1,10 @@
 # The VenueDesk demo image, ghcr.io/xavidiaz/venuedesk. A Raspberry Pi
-# pulls :latest by itself, so a push to master is live within minutes.
+# pulls :latest by itself, so a push to main is live within minutes.
 name: Build and publish image
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
