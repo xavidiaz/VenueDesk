@@ -35,24 +35,32 @@ export default function SwipeableCard({
     }
   };
 
+  const showRight = rightLabel && swipe.offset > 0;
+  const showLeft = leftLabel && swipe.offset < 0;
+
   return (
     <div
       className="swipe-card-wrapper"
       data-testid={rest["data-testid"]}
     >
-      {/* Action strips behind the card */}
-      {swipe.direction === "right" && rightLabel && (
+      {showRight && (
         <div className="swipe-strip swipe-strip-right">
-          <span>✓ {rightLabel}</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          <span>{rightLabel}</span>
         </div>
       )}
-      {swipe.direction === "left" && leftLabel && (
+      {showLeft && (
         <div className="swipe-strip swipe-strip-left">
-          <span>✗ {leftLabel}</span>
+          <span>{leftLabel}</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
         </div>
       )}
 
-      {/* The card itself, translates with swipe */}
       <div
         className={`${className} ${swipe.swiping ? "" : "swipe-card-spring"} ${swipe.busy ? "opacity-50" : ""}`}
         style={{
