@@ -9,6 +9,7 @@ import BookingsPage from "./BookingsPage";
 
 vi.mock("../api/client", () => ({
   list: vi.fn(),
+  search: vi.fn(),
   runAction: vi.fn(),
 }));
 
@@ -58,9 +59,10 @@ vi.mock("../components/SidePanel", () => ({
     ) : null,
 }));
 
-import { list, runAction } from "../api/client";
+import { list, search, runAction } from "../api/client";
 
 const mockedList = vi.mocked(list);
+const mockedSearch = vi.mocked(search);
 const mockedRunAction = vi.mocked(runAction);
 
 const stagesData: Stage[] = [
@@ -87,6 +89,12 @@ const bookingsData: Booking[] = [
   makeBooking({ id: "b2", stage_id: "s2", performer_name: "Beta", state: "confirmed" }),
 ];
 
+const defaultSearchResult = {
+  rows: bookingsData,
+  total: bookingsData.length,
+  next: null,
+};
+
 function renderPage(initialRoute = "/bookings") {
   return render(
     <MemoryRouter initialEntries={[initialRoute]}>
@@ -97,10 +105,8 @@ function renderPage(initialRoute = "/bookings") {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockedList.mockImplementation((model: string) => {
-    if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
-    return Promise.resolve(bookingsData);
-  });
+  mockedList.mockImplementation(() => Promise.resolve(stagesData));
+  mockedSearch.mockResolvedValue(defaultSearchResult);
 });
 
 describe("BookingsPage", () => {
@@ -121,24 +127,18 @@ describe("BookingsPage", () => {
       expect(screen.getByText("Alpha")).toBeInTheDocument();
     });
 
-    const callsBefore = mockedList.mock.calls.filter(
-      (c) => c[0] === "venue_bookings_booking",
-    ).length;
+    const callsBefore = mockedSearch.mock.calls.length;
 
     // Click "Requested" tab
     fireEvent.click(screen.getByText("Requested"));
 
     await waitFor(() => {
-      const callsAfter = mockedList.mock.calls.filter(
-        (c) => c[0] === "venue_bookings_booking",
-      ).length;
+      const callsAfter = mockedSearch.mock.calls.length;
       expect(callsAfter).toBeGreaterThan(callsBefore);
     });
 
     // Verify the filter includes state=requested
-    const lastBookingCall = mockedList.mock.calls
-      .filter((c) => c[0] === "venue_bookings_booking")
-      .pop();
+    const lastBookingCall = mockedSearch.mock.calls[mockedSearch.mock.calls.length - 1];
     expect(lastBookingCall?.[1]?.filter).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ field: "state", op: "eq", value: "requested" }),
@@ -159,9 +159,7 @@ describe("BookingsPage", () => {
     });
 
     await waitFor(() => {
-      const lastBookingCall = mockedList.mock.calls
-        .filter((c) => c[0] === "venue_bookings_booking")
-        .pop();
+      const lastBookingCall = mockedSearch.mock.calls[mockedSearch.mock.calls.length - 1];
       expect(lastBookingCall?.[1]?.filter).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ field: "stage_id", op: "eq", value: "s1" }),
@@ -183,9 +181,7 @@ describe("BookingsPage", () => {
     });
     await waitFor(() => {
       expect(
-        mockedList.mock.calls
-          .filter((c) => c[0] === "venue_bookings_booking")
-          .pop()?.[1]?.filter,
+        mockedSearch.mock.calls[mockedSearch.mock.calls.length - 1]?.[1]?.filter,
       ).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ field: "stage_id" }),
@@ -198,9 +194,7 @@ describe("BookingsPage", () => {
     });
 
     await waitFor(() => {
-      const lastCall = mockedList.mock.calls
-        .filter((c) => c[0] === "venue_bookings_booking")
-        .pop();
+      const lastCall = mockedSearch.mock.calls[mockedSearch.mock.calls.length - 1];
       const hasStageFilter = lastCall?.[1]?.filter?.some(
         (f: { field: string }) => f.field === "stage_id",
       );
@@ -253,26 +247,20 @@ describe("BookingsPage", () => {
     fireEvent.click(screen.getByLabelText("+ New"));
     expect(screen.getByTestId("create-form")).toBeInTheDocument();
 
-    const callsBefore = mockedList.mock.calls.filter(
-      (c) => c[0] === "venue_bookings_booking",
-    ).length;
+    const callsBefore = mockedSearch.mock.calls.length;
 
     // After save, mock returns the new booking so detail panel can render
-    mockedList.mockImplementation((model: string) => {
-      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
-      return Promise.resolve([
-        ...bookingsData,
-        makeBooking({ id: "new-1", performer_name: "New Act" }),
-      ]);
+    mockedSearch.mockResolvedValue({
+      rows: [...bookingsData, makeBooking({ id: "new-1", performer_name: "New Act" })],
+      total: bookingsData.length + 1,
+      next: null,
     });
 
     // Save triggers onSaved → refreshKey increments → list re-fetches
     fireEvent.click(screen.getByText("Save"));
 
     await waitFor(() => {
-      const callsAfter = mockedList.mock.calls.filter(
-        (c) => c[0] === "venue_bookings_booking",
-      ).length;
+      const callsAfter = mockedSearch.mock.calls.length;
       expect(callsAfter).toBeGreaterThan(callsBefore);
     });
 
@@ -316,15 +304,12 @@ describe("BookingsPage", () => {
 
   // EC-001: empty state when no bookings match
   it("shows empty state when no bookings match filters", async () => {
-    mockedList.mockImplementation((model: string) => {
-      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
-      return Promise.resolve([]);
-    });
+    mockedSearch.mockResolvedValue({ rows: [], total: 0, next: null });
 
     renderPage();
     await waitFor(() => {
       expect(
-        screen.getByText("No bookings match this filter."),
+        screen.getByText("No bookings today."),
       ).toBeInTheDocument();
     });
   });
@@ -338,16 +323,12 @@ describe("BookingsPage", () => {
 
     fireEvent.click(screen.getByTestId("booking-card-b1"));
 
-    const callsBefore = mockedList.mock.calls.filter(
-      (c) => c[0] === "venue_bookings_booking",
-    ).length;
+    const callsBefore = mockedSearch.mock.calls.length;
 
     fireEvent.click(screen.getByText("StateAction"));
 
     await waitFor(() => {
-      const callsAfter = mockedList.mock.calls.filter(
-        (c) => c[0] === "venue_bookings_booking",
-      ).length;
+      const callsAfter = mockedSearch.mock.calls.length;
       expect(callsAfter).toBeGreaterThan(callsBefore);
     });
   });
@@ -359,9 +340,7 @@ describe("BookingsPage", () => {
       expect(screen.getByText("Alpha")).toBeInTheDocument();
     });
 
-    const bookingCall = mockedList.mock.calls.find(
-      (c) => c[0] === "venue_bookings_booking",
-    );
+    const bookingCall = mockedSearch.mock.calls[0];
     expect(bookingCall?.[1]?.order).toEqual([
       { field: "day", dir: "asc" },
       { field: "start_minute", dir: "asc" },
@@ -386,12 +365,10 @@ describe("BookingsPage", () => {
   it("fetches bookings with day=today filter by default", async () => {
     renderPage();
     await waitFor(() => {
-      expect(mockedList).toHaveBeenCalled();
+      expect(mockedSearch).toHaveBeenCalled();
     });
 
-    const bookingCall = mockedList.mock.calls.find(
-      (c) => c[0] === "venue_bookings_booking",
-    );
+    const bookingCall = mockedSearch.mock.calls[0];
     expect(bookingCall?.[1]?.filter).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ field: "day", op: "eq" }),
@@ -406,10 +383,7 @@ describe("BookingsPage", () => {
       makeBooking({ id: "t2", stage_id: "s1", performer_name: "Act B", state: "requested" }),
       makeBooking({ id: "t3", stage_id: "s2", performer_name: "Act C", state: "confirmed" }),
     ];
-    mockedList.mockImplementation((model: string) => {
-      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
-      return Promise.resolve(todayBookings);
-    });
+    mockedSearch.mockResolvedValue({ rows: todayBookings, total: todayBookings.length, next: null });
 
     renderPage();
     await waitFor(() => {
@@ -430,10 +404,7 @@ describe("BookingsPage", () => {
       makeBooking({ id: "r2", state: "requested", performer_name: "Req 2" }),
       makeBooking({ id: "r3", state: "confirmed", performer_name: "Conf 1" }),
     ];
-    mockedList.mockImplementation((model: string) => {
-      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
-      return Promise.resolve(mixedBookings);
-    });
+    mockedSearch.mockResolvedValue({ rows: mixedBookings, total: mixedBookings.length, next: null });
 
     renderPage();
     await waitFor(() => {
@@ -454,10 +425,7 @@ describe("BookingsPage", () => {
       makeBooking({ id: "r1", state: "requested", performer_name: "Requested Act" }),
       makeBooking({ id: "p1", state: "played", performer_name: "Played Act" }),
     ];
-    mockedList.mockImplementation((model: string) => {
-      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
-      return Promise.resolve(todayBookings);
-    });
+    mockedSearch.mockResolvedValue({ rows: todayBookings, total: todayBookings.length, next: null });
 
     renderPage();
     await waitFor(() => {
@@ -483,10 +451,7 @@ describe("BookingsPage", () => {
     const todayBookings: Booking[] = [
       makeBooking({ id: "c1", state: "confirmed", performer_name: "Confirmed Act" }),
     ];
-    mockedList.mockImplementation((model: string) => {
-      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
-      return Promise.resolve(todayBookings);
-    });
+    mockedSearch.mockResolvedValue({ rows: todayBookings, total: todayBookings.length, next: null });
 
     renderPage();
     await waitFor(() => {
@@ -514,10 +479,7 @@ describe("BookingsPage", () => {
     const todayBookings: Booking[] = [
       makeBooking({ id: "c1", state: "confirmed", performer_name: "Confirmed Act" }),
     ];
-    mockedList.mockImplementation((model: string) => {
-      if (model === "venue_bookings_stage") return Promise.resolve(stagesData);
-      return Promise.resolve(todayBookings);
-    });
+    mockedSearch.mockResolvedValue({ rows: todayBookings, total: todayBookings.length, next: null });
 
     renderPage();
     await waitFor(() => {
@@ -545,9 +507,7 @@ describe("BookingsPage", () => {
     fireEvent.change(searchInput, { target: { value: "alph" } });
 
     await waitFor(() => {
-      const bookingCalls = mockedList.mock.calls.filter(
-        (c) => c[0] === "venue_bookings_booking",
-      );
+      const bookingCalls = mockedSearch.mock.calls;
       const lastCall = bookingCalls[bookingCalls.length - 1];
       expect(lastCall?.[1]?.filter).toEqual(
         expect.arrayContaining([
@@ -576,9 +536,7 @@ describe("BookingsPage", () => {
     fireEvent.change(toDate, { target: { value: "2026-12-31" } });
 
     await waitFor(() => {
-      const bookingCalls = mockedList.mock.calls.filter(
-        (c) => c[0] === "venue_bookings_booking",
-      );
+      const bookingCalls = mockedSearch.mock.calls;
       const lastCall = bookingCalls[bookingCalls.length - 1];
       expect(lastCall?.[1]?.filter).toEqual(
         expect.arrayContaining([
@@ -607,9 +565,7 @@ describe("BookingsPage", () => {
     });
 
     await waitFor(() => {
-      const bookingCalls = mockedList.mock.calls.filter(
-        (c) => c[0] === "venue_bookings_booking",
-      );
+      const bookingCalls = mockedSearch.mock.calls;
       const lastCall = bookingCalls[bookingCalls.length - 1];
       const filter = lastCall?.[1]?.filter;
       // Should have tab filter + stage + search all combined
@@ -620,5 +576,83 @@ describe("BookingsPage", () => {
         ]),
       );
     });
+  });
+
+  // ── VB-10: Loading states and progressive UX ──────────────────────────
+
+  // VB-10 AC-1: skeleton loaders while loading
+  it("shows skeleton loaders while bookings are loading", () => {
+    // Make search hang (never resolve)
+    mockedSearch.mockReturnValue(new Promise(() => { }));
+    renderPage();
+    expect(screen.getByTestId("skeleton-list")).toBeInTheDocument();
+  });
+
+  // VB-10 AC-9: error state with retry button
+  it("shows error with retry button when fetch fails", async () => {
+    mockedSearch.mockRejectedValue(new Error("Network error"));
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByTestId("error-retry")).toBeInTheDocument();
+    });
+    expect(screen.getByText("Failed to load bookings.")).toBeInTheDocument();
+    expect(screen.getByText("Retry")).toBeInTheDocument();
+  });
+
+  // VB-10 AC-9: retry button refetches
+  it("retries fetch when retry button is clicked", async () => {
+    mockedSearch.mockRejectedValueOnce(new Error("Network error"));
+    mockedSearch.mockResolvedValueOnce(defaultSearchResult);
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("Retry")).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByText("Retry"));
+    await waitFor(() => {
+      expect(screen.getByText("Alpha")).toBeInTheDocument();
+    });
+  });
+
+  // VB-10 AC-8: contextual empty message for Today
+  it("shows contextual empty message for Today tab", async () => {
+    mockedSearch.mockResolvedValue({ rows: [], total: 0, next: null });
+    renderPage();
+    await waitFor(() => {
+      expect(screen.getByText("No bookings today.")).toBeInTheDocument();
+    });
+  });
+
+  // VB-10 AC-8: contextual empty message for Requested
+  it("shows contextual empty message for Requested tab", async () => {
+    mockedSearch.mockResolvedValue({ rows: [], total: 0, next: null });
+    renderPage();
+    fireEvent.click(screen.getByText("Requested"));
+    await waitFor(() => {
+      expect(screen.getByText("No pending requests.")).toBeInTheDocument();
+    });
+  });
+
+  // VB-10 AC-12: long performer names truncated on cards
+  it("truncates long performer names on cards", async () => {
+    mockedSearch.mockResolvedValue({
+      rows: [makeBooking({ performer_name: "A Very Long Performer Name That Should Be Truncated" })],
+      total: 1,
+      next: null,
+    });
+    renderPage();
+    await waitFor(() => {
+      const nameEl = screen.getByText("A Very Long Performer Name That Should Be Truncated");
+      expect(nameEl).toHaveClass("truncate");
+    });
+  });
+
+  // VB-10 AC-4: search is called with limit
+  it("fetches bookings with page size limit", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(mockedSearch).toHaveBeenCalled();
+    });
+    const lastCall = mockedSearch.mock.calls[mockedSearch.mock.calls.length - 1];
+    expect(lastCall?.[1]?.limit).toBe(20);
   });
 });

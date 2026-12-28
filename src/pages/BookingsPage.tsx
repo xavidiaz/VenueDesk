@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useSearchParams } from "react-router";
-import { list, runAction } from "../api/client";
+import { list, search, runAction } from "../api/client";
 import type { FilterCondition } from "../api/client";
 import type { Booking, Stage } from "../api/types";
 import { rangesOverlap } from "../hooks/useOverlapCheck";
@@ -9,8 +9,10 @@ import BookingForm from "../components/BookingForm";
 import { SidePanel } from "../components/SidePanel";
 import {
   Empty,
+  ErrorRetry,
   Fab,
   FilterTabs,
+  SkeletonList,
   StatusBadge,
 } from "../components/ui";
 import { BOOKING_STATE_TONES } from "../utils/booking";
@@ -63,11 +65,18 @@ export default function BookingsPage() {
   const [dateTo, setDateTo] = useState(""); // VB-9 AC-3
   const [showDateFilter, setShowDateFilter] = useState(false);
 
-  // ── Booking list ──
+  // ── Booking list (paginated via search) ──
+  const PAGE_SIZE = 20;
   const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [error, setError] = useState("");
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [total, setTotal] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  useEffect(() => {
+  // Build filter conditions from current state
+  const buildConditions = useCallback((): FilterCondition[] => {
     const conditions: FilterCondition[] = [
       ...baseFilters[activeTab].conditions,
     ];
@@ -83,14 +92,68 @@ export default function BookingsPage() {
     if (dateTo) {
       conditions.push({ field: "day", op: "lte", value: dateTo });
     }
-    list<Booking>("venue_bookings_booking", {
+    return conditions;
+  }, [activeTab, stageFilter, searchText, dateFrom, dateTo]);
+
+  // Initial fetch (reset on filter change)
+  useEffect(() => {
+    setLoading(true);
+    setError("");
+    setBookings([]);
+    setCursor(null);
+    const conditions = buildConditions();
+    search<Booking>("venue_bookings_booking", {
       filter: conditions.length ? conditions : undefined,
       order: [
         { field: "day", dir: "asc" },
         { field: "start_minute", dir: "asc" },
       ],
-    }).then(setBookings);
-  }, [activeTab, stageFilter, searchText, dateFrom, dateTo, refreshKey]);
+      limit: PAGE_SIZE,
+    })
+      .then((result) => {
+        setBookings(result.rows);
+        setCursor(result.next);
+        setTotal(result.total);
+      })
+      .catch(() => setError("Failed to load bookings."))
+      .finally(() => setLoading(false));
+  }, [activeTab, stageFilter, searchText, dateFrom, dateTo, refreshKey, buildConditions]);
+
+  // Load more (infinite scroll)
+  function loadMore() {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
+    const conditions = buildConditions();
+    search<Booking>("venue_bookings_booking", {
+      filter: conditions.length ? conditions : undefined,
+      order: [
+        { field: "day", dir: "asc" },
+        { field: "start_minute", dir: "asc" },
+      ],
+      limit: PAGE_SIZE,
+      after: cursor,
+    })
+      .then((result) => {
+        setBookings((prev) => [...prev, ...result.rows]);
+        setCursor(result.next);
+      })
+      .catch(() => setError("Failed to load more bookings."))
+      .finally(() => setLoadingMore(false));
+  }
+
+  // IntersectionObserver sentinel for infinite scroll
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!sentinelRef.current || !cursor) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) loadMore();
+      },
+      { rootMargin: "200px" },
+    );
+    observer.observe(sentinelRef.current);
+    return () => observer.disconnect();
+  }, [cursor, loadingMore]);
 
   // VB-5 AC-4: count badge on Requested tab
   const requestedCount = bookings.filter((b) => b.state === "requested").length;
@@ -254,10 +317,24 @@ export default function BookingsPage() {
         </div>
       )}
 
-      {bookings.length === 0 ? (
-        <Empty message="No bookings match this filter." />
+      {/* Content area: loading → error → empty → list */}
+      {loading ? (
+        <SkeletonList />
+      ) : error ? (
+        <ErrorRetry message={error} onRetry={() => setRefreshKey((k) => k + 1)} />
+      ) : bookings.length === 0 ? (
+        <Empty
+          message={
+            activeTab === 1
+              ? "No bookings today."
+              : activeTab === 3
+                ? "No pending requests."
+                : activeTab === 4
+                  ? "No confirmed bookings."
+                  : "No bookings match this filter."
+          }
+        />
       ) : isTodayTab && groupedByStage.length > 0 ? (
-        /* VB-5 AC-2: grouped by stage */
         <div className="flex flex-col gap-4">
           {groupedByStage.map((group) => (
             <div key={group.stageName}>
@@ -273,13 +350,13 @@ export default function BookingsPage() {
                     data-testid={`booking-card-${b.id}`}
                   >
                     <div className="card-body p-4 flex-row items-center justify-between gap-4">
-                      <div>
-                        <p className="font-semibold">{b.performer_name}</p>
+                      <div className="min-w-0">
+                        <p className="font-semibold truncate">{b.performer_name}</p>
                         <p className="text-xs text-base-content/60 mt-0.5">
                           {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         {b.state === "confirmed" && (
                           <button
                             data-testid={`mark-played-${b.id}`}
@@ -308,8 +385,8 @@ export default function BookingsPage() {
               data-testid={`booking-card-${b.id}`}
             >
               <div className="card-body p-4 flex-row items-center justify-between gap-4">
-                <div>
-                  <p className="font-semibold">{b.performer_name}</p>
+                <div className="min-w-0">
+                  <p className="font-semibold truncate">{b.performer_name}</p>
                   <p className="text-xs text-base-content/60 mt-0.5">
                     {stageMap.get(b.stage_id) ?? "—"} · {formatDate(b.day)} ·{" "}
                     {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
@@ -320,6 +397,19 @@ export default function BookingsPage() {
             </div>
           ))}
         </div>
+      )}
+
+      {/* Infinite scroll sentinel + end-of-list */}
+      {!loading && bookings.length > 0 && (
+        cursor ? (
+          <div ref={sentinelRef} className="py-4" data-testid="scroll-sentinel">
+            {loadingMore && <SkeletonList count={2} />}
+          </div>
+        ) : bookings.length >= PAGE_SIZE ? (
+          <p className="text-center text-xs text-base-content/40 py-4" data-testid="end-of-list">
+            All {total} bookings loaded
+          </p>
+        ) : null
       )}
 
       <SidePanel open={panelMode !== "closed"} onClose={closePanel}>

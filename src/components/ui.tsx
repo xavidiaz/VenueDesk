@@ -135,8 +135,8 @@ export function FilterChips<T extends { label: string; badge?: number }>({
           key={f.label}
           onClick={() => onChange(i)}
           className={`btn btn-sm rounded-full whitespace-nowrap shrink-0 ${i === active
-              ? "bg-primary/15 text-primary border-primary/30 font-semibold"
-              : "bg-base-100 border border-base-300 text-base-content/70"
+            ? "bg-primary/15 text-primary border-primary/30 font-semibold"
+            : "bg-base-100 border border-base-300 text-base-content/70"
             }`}
         >
           {f.label}
@@ -190,5 +190,53 @@ export function Field({
       </div>
       {children}
     </label>
+  );
+}
+
+/* ── Skeleton card ─────────────────────────────────────────────────────── */
+
+export function SkeletonCard() {
+  return (
+    <div className="card bg-base-100 rounded-2xl shadow-sm p-4 animate-pulse">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex-1">
+          <div className="h-4 bg-base-300 rounded w-32 mb-2" />
+          <div className="h-3 bg-base-300 rounded w-48" />
+        </div>
+        <div className="h-6 bg-base-300 rounded-full w-20" />
+      </div>
+    </div>
+  );
+}
+
+export function SkeletonList({ count = 4 }: { count?: number }) {
+  return (
+    <div className="flex flex-col gap-2" data-testid="skeleton-list">
+      {Array.from({ length: count }, (_, i) => (
+        <SkeletonCard key={i} />
+      ))}
+    </div>
+  );
+}
+
+/* ── Error with retry ──────────────────────────────────────────────────── */
+
+export function ErrorRetry({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-12 text-base-content/60" data-testid="error-retry">
+      <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <p className="text-sm">{message}</p>
+      <button className="btn btn-sm btn-primary rounded-full" onClick={onRetry}>
+        Retry
+      </button>
+    </div>
   );
 }
