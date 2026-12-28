@@ -11,9 +11,11 @@ export interface SwipeConfig {
 }
 
 export interface SwipeHandlers {
-  onTouchStart: (e: React.TouchEvent) => void;
-  onTouchMove: (e: React.TouchEvent) => void;
-  onTouchEnd: (e: React.TouchEvent, elementWidth?: number) => void;
+  onPointerDown: (e: React.PointerEvent) => void;
+  onPointerMove: (e: React.PointerEvent) => void;
+  onPointerUp: (e: React.PointerEvent) => void;
+  onPointerCancel: () => void;
+  onContextMenu: (e: React.MouseEvent) => void;
   /** Current horizontal offset in px. Positive = right, negative = left. */
   offset: number;
   /** True while the action promise is resolving. */
@@ -22,12 +24,16 @@ export interface SwipeHandlers {
   direction: "right" | "left" | null;
   /** True while user is actively dragging. */
   swiping: boolean;
+  // Legacy touch aliases for tests
+  onTouchStart: (e: React.TouchEvent) => void;
+  onTouchMove: (e: React.TouchEvent) => void;
+  onTouchEnd: (e: React.TouchEvent, elementWidth?: number) => void;
 }
 
 /**
- * Hook for swipe-to-action on touch devices.
+ * Hook for swipe-to-action on touch and mouse (pointer events).
  *
- * Returns touch event handlers and the current swipe offset.
+ * Returns pointer event handlers and the current swipe offset.
  * The card component should apply `transform: translateX(offset)` and
  * show the action strip behind based on `direction`.
  */
@@ -38,74 +44,109 @@ export function useSwipeAction(config: SwipeConfig): SwipeHandlers {
   const [swiping, setSwiping] = useState(false);
   const startX = useRef(0);
   const startY = useRef(0);
-  const locked = useRef(false); // true once we know it's a horizontal swipe
+  const locked = useRef(false);
+  const active = useRef(false);
+  const elementWidth = useRef(400);
 
-  const onTouchStart = useCallback((e: React.TouchEvent) => {
+  const start = useCallback((clientX: number, clientY: number) => {
     if (busy) return;
-    const touch = e.touches[0];
-    startX.current = touch.clientX;
-    startY.current = touch.clientY;
+    startX.current = clientX;
+    startY.current = clientY;
     locked.current = false;
+    active.current = true;
     setSwiping(false);
   }, [busy]);
 
-  const onTouchMove = useCallback((e: React.TouchEvent) => {
-    if (busy) return;
-    const touch = e.touches[0];
-    const dx = touch.clientX - startX.current;
-    const dy = touch.clientY - startY.current;
+  const move = useCallback((clientX: number, clientY: number) => {
+    if (busy || !active.current) return;
+    const dx = clientX - startX.current;
+    const dy = clientY - startY.current;
 
-    // Determine swipe direction on first significant move
     if (!locked.current) {
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; // too small
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
       if (Math.abs(dy) > Math.abs(dx)) {
-        // Vertical scroll — don't interfere
+        active.current = false;
         return;
       }
       locked.current = true;
       setSwiping(true);
     }
 
-    // Clamp: only allow directions that have handlers
-    if (dx > 0 && !onSwipeRight) {
-      setOffset(0);
-      return;
-    }
-    if (dx < 0 && !onSwipeLeft) {
-      setOffset(0);
-      return;
-    }
-
+    if (dx > 0 && !onSwipeRight) { setOffset(0); return; }
+    if (dx < 0 && !onSwipeLeft) { setOffset(0); return; }
     setOffset(dx);
   }, [busy, onSwipeRight, onSwipeLeft]);
 
-  const onTouchEnd = useCallback(async (_e: React.TouchEvent, elementWidth?: number) => {
-    if (busy) return;
+  const end = useCallback(async (width?: number) => {
+    if (busy || !active.current) return;
+    active.current = false;
     setSwiping(false);
 
-    const width = elementWidth ?? 400;
-    const ratio = Math.abs(offset) / width;
-    const direction = offset > 0 ? "right" : "left";
+    const w = width ?? elementWidth.current;
+    const ratio = Math.abs(offset) / w;
+    const dir = offset > 0 ? "right" : "left";
 
     if (ratio >= threshold) {
-      const handler = direction === "right" ? onSwipeRight : onSwipeLeft;
+      const handler = dir === "right" ? onSwipeRight : onSwipeLeft;
       if (handler) {
         setBusy(true);
-        try {
-          await handler();
-        } finally {
-          setBusy(false);
-          setOffset(0);
-        }
+        try { await handler(); }
+        finally { setBusy(false); setOffset(0); }
         return;
       }
     }
-
-    // Spring back
     setOffset(0);
   }, [busy, offset, threshold, onSwipeRight, onSwipeLeft]);
 
+  // Pointer events (unified touch + mouse)
+  const onPointerDown = useCallback((e: React.PointerEvent) => {
+    const el = e.currentTarget as HTMLElement;
+    el.setPointerCapture(e.pointerId);
+    elementWidth.current = el.offsetWidth;
+    start(e.clientX, e.clientY);
+  }, [start]);
+
+  const onPointerMove = useCallback((e: React.PointerEvent) => {
+    move(e.clientX, e.clientY);
+  }, [move]);
+
+  const onPointerUp = useCallback((e: React.PointerEvent) => {
+    const el = e.currentTarget as HTMLElement;
+    el.releasePointerCapture(e.pointerId);
+    end(elementWidth.current);
+  }, [end]);
+
+  const onPointerCancel = useCallback(() => {
+    active.current = false;
+    setSwiping(false);
+    setOffset(0);
+  }, []);
+
+  // Prevent context menu during swipe
+  const onContextMenu = useCallback((e: React.MouseEvent) => {
+    if (swiping || offset !== 0) e.preventDefault();
+  }, [swiping, offset]);
+
+  // Legacy touch aliases for existing tests
+  const onTouchStart = useCallback((e: React.TouchEvent) => {
+    const t = e.touches[0];
+    start(t.clientX, t.clientY);
+  }, [start]);
+
+  const onTouchMove = useCallback((e: React.TouchEvent) => {
+    const t = e.touches[0];
+    move(t.clientX, t.clientY);
+  }, [move]);
+
+  const onTouchEnd = useCallback((_e: React.TouchEvent, width?: number) => {
+    end(width);
+  }, [end]);
+
   const direction = offset > 0 ? "right" : offset < 0 ? "left" : null;
 
-  return { onTouchStart, onTouchMove, onTouchEnd, offset, busy, direction, swiping };
+  return {
+    onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onContextMenu,
+    onTouchStart, onTouchMove, onTouchEnd,
+    offset, busy, direction, swiping,
+  };
 }
