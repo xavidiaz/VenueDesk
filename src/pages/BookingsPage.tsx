@@ -260,22 +260,17 @@ export default function BookingsPage() {
         }}
       />
 
-      {/* Search bar — full width */}
-      <div className="mb-2">
+      {/* Search + stage + date toggle — one row */}
+      <div className="mb-2 flex items-center gap-2">
         <input
           type="text"
-          className="input input-bordered input-sm rounded-full w-full"
+          className="input input-bordered input-sm rounded-full flex-[2]"
           placeholder="Search performer..."
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
         />
-      </div>
-
-      {/* Filter chips + stage + date toggle — one scrollable row */}
-      <div className="mb-2 flex items-center gap-2 overflow-x-auto pb-1">
-        <FilterTabs filters={filters} active={activeTab} onChange={setActiveTab} />
         <select
-          className="select select-bordered select-xs rounded-full shrink-0"
+          className="select select-bordered select-sm rounded-full flex-1 min-w-0"
           value={stageFilter}
           onChange={(e) => setStageFilter(e.target.value)}
           aria-label="Stage filter"
@@ -288,12 +283,17 @@ export default function BookingsPage() {
           ))}
         </select>
         <button
-          className={`btn btn-xs btn-circle shrink-0 ${showDateFilter || dateFrom || dateTo ? "btn-primary" : "btn-ghost"}`}
+          className={`btn btn-sm btn-circle shrink-0 ${showDateFilter || dateFrom || dateTo ? "btn-primary" : "btn-ghost"}`}
           onClick={() => setShowDateFilter((v) => !v)}
           aria-label="Toggle date filter"
         >
           📅
         </button>
+      </div>
+
+      {/* Filter chips */}
+      <div className="mb-2 flex items-center gap-2 overflow-x-auto pb-1">
+        <FilterTabs filters={filters} active={activeTab} onChange={setActiveTab} />
       </div>
 
       {/* Date range — collapsible */}
