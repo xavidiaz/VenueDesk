@@ -78,6 +78,7 @@ export default function Door() {
         <>
           {/* Event selector */}
           <select
+            aria-label="Event"
             value={selectedEvent}
             onChange={(e) => {
               setSelectedEvent(e.target.value);
@@ -121,6 +122,8 @@ export default function Door() {
 
           {/* Search */}
           <input
+            type="search"
+            aria-label="Search attendees by name"
             value={nameFilter}
             onChange={(e) => setNameFilter(e.target.value)}
             placeholder="Search by name…"
