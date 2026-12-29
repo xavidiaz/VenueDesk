@@ -53,6 +53,7 @@ export function ActionButton({
   const sizeCls = size === "sm" ? "btn-sm" : "";
   return (
     <button
+      type="button"
       onClick={onClick}
       disabled={disabled}
       className={`btn ${variantCls} ${sizeCls}`}
@@ -75,10 +76,12 @@ export function QuickAction({
 }) {
   return (
     <button
+      type="button"
+      aria-label={label}
       onClick={onClick}
       className="flex flex-col items-center gap-2 px-5 py-4 rounded-3xl bg-base-100 border border-base-300 hover:border-primary hover:bg-primary/5 hover:shadow-md active:scale-95 transition-all cursor-pointer min-w-28 text-center shadow-sm"
     >
-      <span className="text-3xl">{icon}</span>
+      <span className="text-3xl" aria-hidden="true">{icon}</span>
       <span className="text-xs font-semibold text-base-content">{label}</span>
     </button>
   );
@@ -138,6 +141,8 @@ export function FilterChips<T extends { label: string; badge?: number }>({
       {filters.map((f, i) => (
         <button
           key={f.label}
+          type="button"
+          aria-pressed={i === active}
           onClick={() => onChange(i)}
           className={`btn btn-sm rounded-full whitespace-nowrap shrink-0 ${i === active
             ? "bg-primary/15 text-primary border-primary/30 font-semibold"
@@ -170,11 +175,12 @@ export function Fab({
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
       aria-label={label ?? "action"}
       className="fixed bottom-6 right-4 z-30 btn animate-fab-press rounded-2xl h-14 w-auto min-w-14 px-4 shadow-lg bg-[var(--m3-primary-container)] text-primary border-0 hover:brightness-95 active:scale-95 transition-transform flex items-center gap-2"
     >
-      <span className="text-2xl leading-none">{icon}</span>
+      <span className="text-2xl leading-none" aria-hidden="true">{icon}</span>
       {label && <span className="text-sm font-semibold tracking-wide">{label}</span>}
     </button>
   );
@@ -240,7 +246,7 @@ export function ErrorRetry({
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
       </svg>
       <p className="text-sm">{message}</p>
-      <button className="btn btn-sm btn-primary rounded-full" onClick={onRetry}>
+      <button type="button" className="btn btn-sm btn-primary rounded-full" onClick={onRetry}>
         Retry
       </button>
     </div>
