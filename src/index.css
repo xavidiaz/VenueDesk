@@ -95,8 +95,10 @@
   100% { transform: scale(1); }
 }
 
+/* `backwards`, not `both`: a retained end keyframe would override inline
+   transforms afterwards (e.g. the swipe translateX on booking cards). */
 .animate-card-enter {
-  animation: card-enter 0.3s var(--spring-expressive) both;
+  animation: card-enter 0.3s var(--spring-expressive) backwards;
 }
 
 .animate-played-pulse {

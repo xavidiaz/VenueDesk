@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Booking, Stage } from "../api/types";
 import BookingsPage from "./BookingsPage";
 
@@ -60,14 +60,21 @@ vi.mock("../components/SidePanel", () => ({
 }));
 
 vi.mock("../components/SwipeableCard", () => ({
-  default: ({ children, onClick, "data-testid": testId, className }: {
+  default: ({ children, onClick, onSwipeRight, onSwipeLeft, rightLabel, leftLabel, isPending, "data-testid": testId, className }: {
     children: React.ReactNode;
     onClick?: () => void;
+    onSwipeRight?: () => Promise<void>;
+    onSwipeLeft?: () => Promise<void>;
+    rightLabel?: string;
+    leftLabel?: string;
+    isPending?: boolean;
     "data-testid"?: string;
     className?: string;
   }) => (
-    <div data-testid={testId} className={className} onClick={onClick}>
+    <div data-testid={testId} className={className} onClick={onClick} data-pending={isPending ? "true" : undefined}>
       {children}
+      {onSwipeRight && <button data-testid={`${testId}-swipe-right`} onClick={() => onSwipeRight()}>{rightLabel}</button>}
+      {onSwipeLeft && <button data-testid={`${testId}-swipe-left`} onClick={() => onSwipeLeft()}>{leftLabel}</button>}
     </div>
   ),
 }));
@@ -120,6 +127,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockedList.mockImplementation(() => Promise.resolve(stagesData));
   mockedSearch.mockResolvedValue(defaultSearchResult);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("BookingsPage", () => {
@@ -311,7 +322,7 @@ describe("BookingsPage", () => {
     fireEvent.click(screen.getByText("Edit"));
     expect(screen.getByTestId("create-form")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("Cancel"));
+    fireEvent.click(within(screen.getByTestId("create-form")).getByText("Cancel"));
     expect(screen.getByTestId("detail-panel")).toBeInTheDocument();
   });
 
@@ -564,5 +575,218 @@ describe("BookingsPage", () => {
     });
     const lastCall = mockedSearch.mock.calls[mockedSearch.mock.calls.length - 1];
     expect(lastCall?.[1]?.limit).toBe(20);
+  });
+
+  // ── VB-15: Undo snackbar integration ──────────────────────────────────────
+
+  describe("undo snackbar (VB-15)", () => {
+    const requestedBooking = makeBooking({ id: "b1", performer_name: "Alice", state: "requested" });
+    const confirmedBooking = makeBooking({ id: "b2", performer_name: "Bob", state: "confirmed" });
+
+    function setupWithBookings(bookings: Booking[]) {
+      mockedSearch.mockResolvedValue({ rows: bookings, total: bookings.length, next: null });
+      mockedRunAction.mockResolvedValue(undefined as never);
+    }
+
+    // AC-001: swipe shows snackbar, no API call
+    it("AC-001: swipe shows snackbar with label and performer, no API call", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      setupWithBookings([requestedBooking]);
+      renderPage();
+      await waitFor(() => expect(screen.getByText("Alice")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-b1-swipe-right"));
+      });
+
+      expect(screen.getByText("Confirm Alice")).toBeInTheDocument();
+      expect(screen.getByText("Undo")).toBeInTheDocument();
+      expect(mockedRunAction).not.toHaveBeenCalled();
+    });
+
+    // AC-002: timer expires → commit
+    it("AC-002: commits after 3000ms timer", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      setupWithBookings([requestedBooking]);
+      renderPage();
+      await waitFor(() => expect(screen.getByText("Alice")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-b1-swipe-right"));
+      });
+      expect(mockedRunAction).not.toHaveBeenCalled();
+
+      await act(async () => {
+        vi.advanceTimersByTime(3000);
+      });
+
+      expect(mockedRunAction).toHaveBeenCalledWith("venue_bookings_booking", "confirm", "b1");
+    });
+
+    // AC-003: undo cancels pending action
+    it("AC-003: undo dismisses snackbar, no API call", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      setupWithBookings([requestedBooking]);
+      renderPage();
+      await waitFor(() => expect(screen.getByText("Alice")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-b1-swipe-right"));
+      });
+      expect(screen.getByText("Confirm Alice")).toBeInTheDocument();
+
+      await act(async () => {
+        fireEvent.click(screen.getByText("Undo"));
+      });
+
+      expect(screen.queryByText("Confirm Alice")).not.toBeInTheDocument();
+      expect(mockedRunAction).not.toHaveBeenCalled();
+    });
+
+    // AC-004: pending card has isPending
+    it("AC-004: pending card gets data-pending attribute", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      setupWithBookings([requestedBooking]);
+      renderPage();
+      await waitFor(() => expect(screen.getByText("Alice")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-b1-swipe-right"));
+      });
+
+      expect(screen.getByTestId("booking-card-b1")).toHaveAttribute("data-pending", "true");
+    });
+
+    // AC-005: second swipe commits first, starts new pending
+    it("AC-005: swiping different card commits first action immediately", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      setupWithBookings([requestedBooking, confirmedBooking]);
+      renderPage();
+      await waitFor(() => expect(screen.getByText("Alice")).toBeInTheDocument());
+
+      // Swipe Alice right (confirm)
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-b1-swipe-right"));
+      });
+      expect(screen.getByText("Confirm Alice")).toBeInTheDocument();
+
+      // Swipe Bob left (cancel_confirmed)
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-b2-swipe-left"));
+      });
+
+      // Alice's action should have committed immediately
+      expect(mockedRunAction).toHaveBeenCalledWith("venue_bookings_booking", "confirm", "b1");
+      // New snackbar for Bob
+      expect(screen.getByText("Cancel Bob")).toBeInTheDocument();
+    });
+
+    // AC-008: all five swipe actions go through undo snackbar
+    it("AC-008: all five swipe actions show snackbar without immediate API call", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const fiveBookings = [
+        makeBooking({ id: "r1", performer_name: "P1", state: "requested" }),
+        makeBooking({ id: "ap1", performer_name: "P2", state: "auto_played" as Booking["state"] }),
+        makeBooking({ id: "ns1", performer_name: "P3", state: "no_show" as Booking["state"] }),
+        makeBooking({ id: "c1", performer_name: "P4", state: "confirmed" }),
+        makeBooking({ id: "r2", performer_name: "P5", state: "requested" }),
+      ];
+      setupWithBookings(fiveBookings);
+      renderPage();
+      await waitFor(() => expect(screen.getByText("P1")).toBeInTheDocument());
+
+      // 1. requested → right → Confirm
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-r1-swipe-right"));
+      });
+      expect(screen.getByText("Confirm P1")).toBeInTheDocument();
+      expect(mockedRunAction).not.toHaveBeenCalled();
+
+      // Commit to clear for next
+      await act(async () => { vi.advanceTimersByTime(3000); });
+      mockedRunAction.mockClear();
+
+      // 2. auto_played → right → No-show
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-ap1-swipe-right"));
+      });
+      expect(screen.getByText("No-show P2")).toBeInTheDocument();
+      expect(mockedRunAction).not.toHaveBeenCalled();
+
+      await act(async () => { vi.advanceTimersByTime(3000); });
+      mockedRunAction.mockClear();
+
+      // 3. no_show → right → Undo (undo_no_show)
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-ns1-swipe-right"));
+      });
+      expect(screen.getByText("Undo P3")).toBeInTheDocument();
+      expect(mockedRunAction).not.toHaveBeenCalled();
+
+      await act(async () => { vi.advanceTimersByTime(3000); });
+      mockedRunAction.mockClear();
+
+      // 4. confirmed → left → Cancel
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-c1-swipe-left"));
+      });
+      expect(screen.getByText("Cancel P4")).toBeInTheDocument();
+      expect(mockedRunAction).not.toHaveBeenCalled();
+
+      await act(async () => { vi.advanceTimersByTime(3000); });
+      mockedRunAction.mockClear();
+
+      // 5. requested → left → Cancel
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-r2-swipe-left"));
+      });
+      expect(screen.getByText("Cancel P5")).toBeInTheDocument();
+      expect(mockedRunAction).not.toHaveBeenCalled();
+    });
+
+    // EC-001 / D-001: same card swiped again → ignored
+    it("EC-001: swiping the same pending card is ignored", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      setupWithBookings([requestedBooking]);
+      renderPage();
+      await waitFor(() => expect(screen.getByText("Alice")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-b1-swipe-right"));
+      });
+      expect(screen.getByText("Confirm Alice")).toBeInTheDocument();
+
+      // Swipe same card again
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-b1-swipe-right"));
+      });
+
+      // Still shows same snackbar, no API call
+      expect(screen.getByText("Confirm Alice")).toBeInTheDocument();
+      expect(mockedRunAction).not.toHaveBeenCalled();
+    });
+
+    // EC-002 / D-002: commit failure shows error, restores card
+    it("EC-002: commit failure shows error in snackbar", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      setupWithBookings([requestedBooking]);
+      mockedRunAction.mockRejectedValue(new Error("Network error"));
+      renderPage();
+      await waitFor(() => expect(screen.getByText("Alice")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-b1-swipe-right"));
+      });
+
+      await act(async () => {
+        vi.advanceTimersByTime(3000);
+      });
+
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toHaveTextContent("Network error");
+      });
+      // Card should no longer be pending
+      expect(screen.getByTestId("booking-card-b1")).not.toHaveAttribute("data-pending");
+    });
   });
 });

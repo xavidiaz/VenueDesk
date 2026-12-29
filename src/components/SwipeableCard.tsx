@@ -9,6 +9,8 @@ interface SwipeableCardProps {
   onSwipeLeft?: () => Promise<void>;
   onClick?: () => void;
   className?: string;
+  isPending?: boolean;
+  fireAndForget?: boolean;
   "data-testid"?: string;
 }
 
@@ -20,19 +22,21 @@ export default function SwipeableCard({
   onSwipeLeft,
   onClick,
   className = "",
+  isPending = false,
+  fireAndForget = false,
   ...rest
 }: SwipeableCardProps) {
   const swipe = useSwipeAction({
     onSwipeRight,
     onSwipeLeft,
     threshold: 0.4,
+    fireAndForget,
   });
 
-  // Don't fire onClick if we were swiping
+  // Don't fire onClick right after a drag (ref survives React re-renders)
   const handleClick = () => {
-    if (!swipe.swiping && swipe.offset === 0 && onClick) {
-      onClick();
-    }
+    if (swipe.didSwipe.current) return;
+    if (onClick) onClick();
   };
 
   const showRight = rightLabel && swipe.offset > 0;
@@ -62,7 +66,7 @@ export default function SwipeableCard({
       )}
 
       <div
-        className={`${className} ${swipe.swiping ? "" : "swipe-card-spring"} ${swipe.busy ? "opacity-50" : ""}`}
+        className={`${className} ${swipe.swiping ? "" : "swipe-card-spring"} ${swipe.busy || isPending ? "opacity-50" : ""} ${isPending ? "pointer-events-none" : ""}`}
         style={{
           transform: `translateX(${swipe.offset}px)`,
           touchAction: "pan-y",

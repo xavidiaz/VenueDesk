@@ -25,3 +25,7 @@ dist-ssr
 
 # Local shared files (not committed)
 shared/
+
+# Test artifacts
+test-results/
+e2e/screenshots/

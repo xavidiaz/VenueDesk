@@ -4,11 +4,13 @@ import { list, search, runAction } from "../api/client";
 import type { FilterCondition } from "../api/client";
 import type { Booking, Stage } from "../api/types";
 import { rangesOverlap } from "../hooks/useOverlapCheck";
+import { usePendingAction } from "../hooks/usePendingAction";
 import { usePullToRefresh } from "../hooks/usePullToRefresh";
 import BookingDetailPanel from "../components/BookingDetailPanel";
 import BookingForm from "../components/BookingForm";
 import { SidePanel } from "../components/SidePanel";
 import SwipeableCard from "../components/SwipeableCard";
+import { UndoSnackbar } from "../components/UndoSnackbar";
 import {
   Empty,
   ErrorRetry,
@@ -237,53 +239,60 @@ export default function BookingsPage() {
     setPanelMode("edit");
   }
 
+  // VB-15: undo snackbar wiring
+  const { pending, error: pendingError, startAction, undo, commitNow } = usePendingAction({
+    onCommitted: () => setRefreshKey((k) => k + 1),
+  });
+
+  // VB-15 EC-003: commit on navigate-away (unmount)
+  useEffect(() => {
+    return () => { commitNow(); };
+  }, [commitNow]);
 
   // VB-12: swipe action helper — returns right/left handlers based on booking state
   function swipeHandlers(b: Booking) {
     const ds = getDisplayState(b);
 
-    const right: (() => Promise<void>) | undefined =
-      ds === "requested"
-        ? async () => { await runAction("venue_bookings_booking", "confirm", b.id); setRefreshKey((k) => k + 1); }
-        : ds === "auto_played"
-          ? async () => {
-            await runAction("venue_bookings_booking", "no_show", b.id);
-            setRefreshKey((k) => k + 1);
-          }
-          : ds === "no_show"
-            ? async () => {
-              await runAction("venue_bookings_booking", "undo_no_show", b.id);
-              setRefreshKey((k) => k + 1);
-            }
+    type ActionDef = { action: string; label: string } | undefined;
+
+    const rightDef: ActionDef =
+      ds === "requested" ? { action: "confirm", label: "Confirm" }
+        : ds === "auto_played" ? { action: "no_show", label: "No-show" }
+          : ds === "no_show" ? { action: "undo_no_show", label: "Undo" }
             : undefined;
 
-    const left: (() => Promise<void>) | undefined =
-      ds === "requested"
-        ? async () => {
-          await runAction("venue_bookings_booking", "cancel_requested", b.id);
-          setRefreshKey((k) => k + 1);
-        }
-        : ds === "confirmed"
-          ? async () => {
-            await runAction("venue_bookings_booking", "cancel_confirmed", b.id);
-            setRefreshKey((k) => k + 1);
-          }
+    const leftDef: ActionDef =
+      ds === "requested" ? { action: "cancel_requested", label: "Cancel" }
+        : ds === "confirmed" ? { action: "cancel_confirmed", label: "Cancel" }
           : undefined;
 
-    const rightLabel =
-      ds === "requested" ? "Confirm"
-        : ds === "auto_played" ? "No-show"
-          : ds === "no_show" ? "Undo"
-            : undefined;
-    const leftLabel = (ds === "requested" || ds === "confirmed") ? "Cancel" : undefined;
+    const makeHandler = (def: ActionDef) =>
+      def
+        ? async () => {
+          startAction(b.id, def.action, def.label, b.performer_name, () =>
+            runAction("venue_bookings_booking", def.action, b.id),
+          );
+        }
+        : undefined;
 
-    return { onSwipeRight: right, onSwipeLeft: left, rightLabel, leftLabel };
+    return {
+      onSwipeRight: makeHandler(rightDef),
+      onSwipeLeft: makeHandler(leftDef),
+      rightLabel: rightDef?.label,
+      leftLabel: leftDef?.label,
+    };
   }
 
   // VB-13: pull to refresh
   const contentRef = useRef<HTMLDivElement>(null);
   const pullToRefresh = usePullToRefresh(
-    { onRefresh: async () => { setRefreshKey((k) => k + 1); await delay(500); } },
+    {
+      onRefresh: async () => {
+        await commitNow(); // D-004: commit pending before refresh
+        setRefreshKey((k) => k + 1);
+        await delay(500);
+      },
+    },
     contentRef,
   );
 
@@ -391,6 +400,8 @@ export default function BookingsPage() {
                         onSwipeLeft={sw.onSwipeLeft}
                         rightLabel={sw.rightLabel}
                         leftLabel={sw.leftLabel}
+                        isPending={pending?.bookingId === b.id}
+                        fireAndForget
                         className="card card-side bg-base-100 rounded-2xl shadow-sm cursor-pointer animate-card-enter"
                       >
                         <div className="card-body p-4 flex-row items-center justify-between gap-4">
@@ -422,6 +433,8 @@ export default function BookingsPage() {
                   onSwipeLeft={sw.onSwipeLeft}
                   rightLabel={sw.rightLabel}
                   leftLabel={sw.leftLabel}
+                  isPending={pending?.bookingId === b.id}
+                  fireAndForget
                   className="card card-side bg-base-100 rounded-2xl shadow-sm cursor-pointer animate-card-enter"
                 >
                   <div className="card-body p-4 flex-row items-center justify-between gap-4">
@@ -479,6 +492,19 @@ export default function BookingsPage() {
             />
           )}
         </SidePanel>
+        {pending && !pendingError && (
+          <UndoSnackbar
+            message={`${pending.label} ${pending.performerName}`}
+            onUndo={undo}
+          />
+        )}
+        {pendingError && (
+          <UndoSnackbar
+            message=""
+            onUndo={undo}
+            error={pendingError}
+          />
+        )}
       </div>
     </div>
   );

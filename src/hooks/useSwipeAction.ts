@@ -8,6 +8,8 @@ export interface SwipeConfig {
   onSwipeLeft?: () => Promise<void>;
   /** Fraction of card width required to trigger (0–1). Default 0.4 */
   threshold?: number;
+  /** If true, call the handler without awaiting — offset stays, busy stays false. */
+  fireAndForget?: boolean;
 }
 
 export interface SwipeHandlers {
@@ -24,11 +26,16 @@ export interface SwipeHandlers {
   direction: "right" | "left" | null;
   /** True while user is actively dragging. */
   swiping: boolean;
+  /** Ref: true from the start of a horizontal drag until just after the following click. */
+  didSwipe: React.RefObject<boolean>;
   // Legacy touch aliases for tests
   onTouchStart: (e: React.TouchEvent) => void;
   onTouchMove: (e: React.TouchEvent) => void;
   onTouchEnd: (e: React.TouchEvent, elementWidth?: number) => void;
 }
+
+/** Upper bound (px) on the drag distance needed to trigger an action. */
+const MAX_TRIGGER_PX = 160;
 
 /**
  * Hook for swipe-to-action on touch and mouse (pointer events).
@@ -38,7 +45,7 @@ export interface SwipeHandlers {
  * show the action strip behind based on `direction`.
  */
 export function useSwipeAction(config: SwipeConfig): SwipeHandlers {
-  const { onSwipeRight, onSwipeLeft, threshold = 0.4 } = config;
+  const { onSwipeRight, onSwipeLeft, threshold = 0.4, fireAndForget = false } = config;
   const [offset, setOffset] = useState(0);
   const [busy, setBusy] = useState(false);
   const [swiping, setSwiping] = useState(false);
@@ -47,6 +54,8 @@ export function useSwipeAction(config: SwipeConfig): SwipeHandlers {
   const locked = useRef(false);
   const active = useRef(false);
   const elementWidth = useRef(400);
+  /** Set true when a swipe action fires; cleared after the next click event. */
+  const didSwipe = useRef(false);
 
   const start = useCallback((clientX: number, clientY: number) => {
     if (busy) return;
@@ -69,6 +78,9 @@ export function useSwipeAction(config: SwipeConfig): SwipeHandlers {
         return;
       }
       locked.current = true;
+      // Any horizontal drag suppresses the click that follows pointerup,
+      // whether or not the action threshold is reached.
+      didSwipe.current = true;
       setSwiping(true);
     }
 
@@ -83,12 +95,18 @@ export function useSwipeAction(config: SwipeConfig): SwipeHandlers {
     setSwiping(false);
 
     const w = width ?? elementWidth.current;
-    const ratio = Math.abs(offset) / w;
+    // Cap the trigger distance so wide (desktop) cards don't need a huge drag.
+    const triggerPx = Math.min(w * threshold, MAX_TRIGGER_PX);
     const dir = offset > 0 ? "right" : "left";
 
-    if (ratio >= threshold) {
+    if (Math.abs(offset) >= triggerPx) {
       const handler = dir === "right" ? onSwipeRight : onSwipeLeft;
       if (handler) {
+        if (fireAndForget) {
+          handler();
+          setOffset(0);
+          return;
+        }
         setBusy(true);
         try { await handler(); }
         finally { setBusy(false); setOffset(0); }
@@ -96,10 +114,11 @@ export function useSwipeAction(config: SwipeConfig): SwipeHandlers {
       }
     }
     setOffset(0);
-  }, [busy, offset, threshold, onSwipeRight, onSwipeLeft]);
+  }, [busy, offset, threshold, onSwipeRight, onSwipeLeft, fireAndForget]);
 
   // Pointer events (unified touch + mouse)
   const onPointerDown = useCallback((e: React.PointerEvent) => {
+    e.preventDefault(); // prevent native text drag on desktop
     const el = e.currentTarget as HTMLElement;
     el.setPointerCapture(e.pointerId);
     elementWidth.current = el.offsetWidth;
@@ -107,6 +126,7 @@ export function useSwipeAction(config: SwipeConfig): SwipeHandlers {
   }, [start]);
 
   const onPointerMove = useCallback((e: React.PointerEvent) => {
+    if (active.current) e.preventDefault();
     move(e.clientX, e.clientY);
   }, [move]);
 
@@ -114,6 +134,9 @@ export function useSwipeAction(config: SwipeConfig): SwipeHandlers {
     const el = e.currentTarget as HTMLElement;
     el.releasePointerCapture(e.pointerId);
     end(elementWidth.current);
+    // The browser dispatches click right after pointerup; clear the guard
+    // after it, so a later genuine tap still opens the card.
+    if (didSwipe.current) setTimeout(() => { didSwipe.current = false; }, 0);
   }, [end]);
 
   const onPointerCancel = useCallback(() => {
@@ -147,6 +170,6 @@ export function useSwipeAction(config: SwipeConfig): SwipeHandlers {
   return {
     onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onContextMenu,
     onTouchStart, onTouchMove, onTouchEnd,
-    offset, busy, direction, swiping,
+    offset, busy, direction, swiping, didSwipe,
   };
 }
