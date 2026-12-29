@@ -88,7 +88,7 @@ export default function EventDetail() {
   return (
     <div>
       <div className="flex items-center justify-between mb-5">
-        <h1 className="text-2xl font-bold tracking-tight">{event.name}</h1>
+        <h2 className="text-xl font-bold tracking-tight">{event.name}</h2>
         <StatusBadge label={event.state} tone={eventTone[event.state]} />
       </div>
 
@@ -159,7 +159,7 @@ export default function EventDetail() {
           {programme.map((p) => (
             <div
               key={p.id}
-              className="flex justify-between items-center p-3 bg-base-100 rounded-2xl shadow-sm text-sm"
+              className="flex justify-between items-center p-4 bg-base-100 rounded-2xl shadow-sm text-sm"
             >
               <div>
                 <span className="font-semibold">{p.title}</span>
@@ -184,10 +184,10 @@ export default function EventDetail() {
           {attendees.map((a) => (
             <div
               key={a.id}
-              className={`flex justify-between items-center p-3 bg-base-100 rounded-2xl shadow-sm text-sm transition-colors ${
+              className={`flex justify-between items-center p-4 bg-base-100 rounded-2xl shadow-sm text-sm transition-colors ${
                 a.state === "checked_in"
-                  ? "border-success/40 bg-success/5"
-                  : "border-base-200"
+                  ? "bg-success/5"
+                  : ""
               }`}
             >
               <div>

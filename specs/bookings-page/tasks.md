@@ -7,7 +7,7 @@ Plan: [plan.md](plan.md) · Statuses: Todo → Done (agent) → Verified (eviden
 | T-001 | Shared utilities: `timeToMinutes` in time.ts, `BOOKING_STATE_TONES` in booking.ts | BP-001, BP-003 | – | `npx vitest run src/utils/` | Done | |
 | T-002 | `useOverlapCheck` hook: debounced overlap detection | FR-029–FR-032, FR-037, AC-025, AC-026, AC-027, EC-003 | T-001 | `npx vitest run src/hooks/` | Done | |
 | T-003 | `BookingForm` component: shared create/edit form with validation | FR-017–FR-028, FR-036, AC-010, AC-011, AC-017–AC-024, AC-026, AC-027, EC-005 | T-001, T-002 | `npx vitest run src/components/BookingForm` | Done | |
-| T-004 | `SidePanel` component: drawer from right, click-outside, mobile full-width | FR-010–FR-012, FR-034, FR-035, AC-008, AC-009 | – | `npx vitest run src/components/SidePanel` | Done | Tests deferred: Vitest not yet configured (T-001 in progress) |
+| T-004 | `SidePanel` component: drawer from right, click-outside, mobile full-width | FR-010–FR-012, FR-034, FR-035, AC-008, AC-009 | – | `npx vitest run src/components/SidePanel` | Done | 5 tests in SidePanel.test.tsx |
 | T-005 | `BookingsPage`: list + filters + panel orchestration + `?panel=new` | FR-001, FR-003–FR-009, FR-033, AC-001, AC-003–AC-007, AC-010, AC-015, AC-028, BP-002, BP-005, BP-006, EC-001, EC-004 | T-003, T-004 | `npx vitest run src/pages/BookingsPage` | Done | |
 | T-006 | `BookingDetailPanel`: read-only detail + state actions + edit toggle | FR-013–FR-016, FR-019, AC-006, AC-012–AC-016, BP-004, EC-002 | T-001 | `npx vitest run src/components/BookingDetailPanel` | Done | |
 | T-007 | Routing and cleanup: update main.tsx, Home.tsx; delete old pages | FR-002, FR-033, AC-002, D-002, D-008 | T-005 | `npx vitest run src/main` | Done | |

@@ -1,16 +1,16 @@
-import type { ReactNode } from "react";
+import { useRef, useState, useEffect, type ReactNode } from "react";
 
 /* ── Status badge ──────────────────────────────────────────────────────── */
 
 const toneClass: Record<string, string> = {
-  info:    "bg-[var(--m3-primary-container)] text-primary",
+  info: "bg-[var(--m3-primary-container)] text-primary",
   warning: "bg-[var(--m3-secondary-container)] text-secondary",
-  warn:    "bg-[var(--m3-secondary-container)] text-secondary",
+  warn: "bg-[var(--m3-secondary-container)] text-secondary",
   success: "bg-[var(--m3-tertiary-container)] text-success",
-  ok:      "bg-[var(--m3-tertiary-container)] text-success",
+  ok: "bg-[var(--m3-tertiary-container)] text-success",
   neutral: "bg-base-200 text-base-content/60",
-  error:   "bg-error/20 text-error",
-  danger:  "bg-error/20 text-error",
+  error: "bg-error/20 text-error",
+  danger: "bg-error/20 text-error",
 };
 
 export function StatusBadge({
@@ -133,24 +133,45 @@ export function FilterChips<T extends { label: string; badge?: number }>({
   active: number;
   onChange: (i: number) => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [canScroll, setCanScroll] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () =>
+      setCanScroll(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    return () => el.removeEventListener("scroll", check);
+  }, [filters.length]);
+
   return (
-    <>
-      {filters.map((f, i) => (
-        <button
-          key={f.label}
-          onClick={() => onChange(i)}
-          className={`btn btn-sm rounded-full whitespace-nowrap shrink-0 ${i === active
-            ? "bg-primary/15 text-primary border-primary/30 font-semibold"
-            : "bg-base-100 border border-base-300 text-base-content/70"
-            }`}
-        >
-          {f.label}
-          {f.badge != null && f.badge > 0 && (
-            <span className="badge badge-sm badge-primary ml-1">{f.badge}</span>
-          )}
-        </button>
-      ))}
-    </>
+    <div className="relative">
+      <div
+        ref={ref}
+        className="flex overflow-x-auto gap-2 scroll-hide"
+      >
+        {filters.map((f, i) => (
+          <button
+            key={f.label}
+            onClick={() => onChange(i)}
+            className={`btn btn-sm rounded-full whitespace-nowrap shrink-0 ${i === active
+              ? "bg-primary/15 text-primary border-primary/30 font-semibold"
+              : "bg-base-100 border border-base-300 text-base-content/70"
+              }`}
+          >
+            {f.label}
+            {f.badge != null && f.badge > 0 && (
+              <span className="badge badge-sm badge-primary ml-1">{f.badge}</span>
+            )}
+          </button>
+        ))}
+      </div>
+      {canScroll && (
+        <div className="absolute right-0 top-0 bottom-0 w-8 pointer-events-none bg-gradient-to-l from-base-200 to-transparent" />
+      )}
+    </div>
   );
 }
 

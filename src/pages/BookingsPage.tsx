@@ -391,7 +391,7 @@ export default function BookingsPage() {
                         onSwipeLeft={sw.onSwipeLeft}
                         rightLabel={sw.rightLabel}
                         leftLabel={sw.leftLabel}
-                        className="card card-side surface-container-low rounded-3xl shadow-sm cursor-pointer animate-card-enter"
+                        className="card card-side bg-base-100 rounded-2xl shadow-sm cursor-pointer animate-card-enter"
                       >
                         <div className="card-body p-4 flex-row items-center justify-between gap-4">
                           <div className="min-w-0">
@@ -422,7 +422,7 @@ export default function BookingsPage() {
                   onSwipeLeft={sw.onSwipeLeft}
                   rightLabel={sw.rightLabel}
                   leftLabel={sw.leftLabel}
-                  className="card card-side surface-container-low rounded-3xl shadow-sm cursor-pointer animate-card-enter"
+                  className="card card-side bg-base-100 rounded-2xl shadow-sm cursor-pointer animate-card-enter"
                 >
                   <div className="card-body p-4 flex-row items-center justify-between gap-4">
                     <div className="min-w-0">

@@ -37,7 +37,7 @@ These contracts come from the brownfield analysis and [SPEC.md §4](../docs/SPEC
 - **BP-002** THE SYSTEM SHALL display booking dates using the existing `formatDate()` utility (locale short format).
 - **BP-003** THE SYSTEM SHALL use the existing state badge tones: requested=info, confirmed=warn, played=ok, cancelled=neutral — per [SPEC.md §4.3](../docs/SPEC.md#43-state-flow-booking).
 - **BP-004** THE SYSTEM SHALL fetch only active stages for the create/edit form stage dropdown — per [SPEC.md §4.6](../docs/SPEC.md#new-booking).
-- **BP-005** THE SYSTEM SHALL default the filter tabs to "Coming up" (index 2) on page load, preserving current behavior.
+- **BP-005** THE SYSTEM SHALL default the filter tabs to "Today" (index 1) on page load — per VB-5 AC-1 (supersedes original "Coming up" default).
 - **BP-006** THE SYSTEM SHALL sort booking list results by `day asc, start_minute asc`.
 - **BP-007** THE SYSTEM SHALL display server error messages to the user as-is — per [SPEC.md §3.6](../docs/SPEC.md#36-conventions).
 - **BP-008** THE SYSTEM SHALL use local component state (no global store) — per [SPEC.md §3.6](../docs/SPEC.md#36-conventions).
@@ -68,7 +68,7 @@ These contracts come from the brownfield analysis and [SPEC.md §4](../docs/SPEC
 ### Detail view (in side panel)
 
 - **FR-013** THE SYSTEM SHALL display the selected booking's detail in the side panel: stage name, date, time range, performer name, performer email (if present), performer phone (if present), notes (if present), state badge.
-- **FR-014** THE SYSTEM SHALL display state-action buttons per [SPEC.md §4.3](../docs/SPEC.md#43-state-flow-booking): Confirm (requested→confirmed), Mark Played (confirmed→played), Cancel (requested→cancelled, confirmed→cancelled).
+- **FR-014** THE SYSTEM SHALL display state-action buttons per [SPEC.md §4.3](../docs/SPEC.md#43-state-flow-booking): Confirm (requested→confirmed), Cancel (requested→cancelled, confirmed→cancelled). Confirmed bookings past their end time auto-transition to `played` display state (VB-14); no manual "Mark Played" action.
 - **FR-015** WHILE a booking is in state `played` or `cancelled`, THE SYSTEM SHALL NOT display state-action buttons or an Edit button — per the immutability guard ([SPEC.md §4.3](../docs/SPEC.md#43-state-flow-booking)).
 - **FR-016** WHEN a state action succeeds, THE SYSTEM SHALL refresh the detail view and the booking list with updated data.
 
@@ -165,7 +165,7 @@ Per [VB-2 story](../docs/stories/VB-2-no-double-booking-hint.md). The story ACs 
 ### Detail and state flow
 
 - **AC-012** WHEN the user views a booking in state `requested`, THE SYSTEM SHALL show "Confirm" and "Cancel" action buttons.
-- **AC-013** WHEN the user views a booking in state `confirmed`, THE SYSTEM SHALL show "Mark Played" and "Cancel" action buttons.
+- **AC-013** WHEN the user views a booking in state `confirmed` (not past end time), THE SYSTEM SHALL show "Cancel" action button. Confirmed bookings past their end time display as "Played" (VB-14 auto-play) with no action buttons.
 - **AC-014** WHILE a booking is in state `played` or `cancelled`, THE SYSTEM SHALL NOT show any action buttons or an "Edit" button.
 - **AC-015** WHEN the user triggers a state action and it succeeds, THE SYSTEM SHALL update the detail view and re-fetch the booking list.
 

@@ -184,3 +184,11 @@
 .pull-spinner {
   animation: spin 0.8s linear infinite;
 }
+
+/* ── Scrollbar-free horizontal scroll ─────────────────────────────── */
+.scroll-hide {
+  scrollbar-width: none; /* Firefox */
+}
+.scroll-hide::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge */
+}

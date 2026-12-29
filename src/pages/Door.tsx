@@ -70,7 +70,6 @@ export default function Door() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight mb-5">Door Check-in</h1>
 
       {events.length === 0 ? (
         <Empty message="No announced events. Announce an event first." />
@@ -137,10 +136,10 @@ export default function Door() {
               {filtered.map((a) => (
                 <div
                   key={a.id}
-                  className={`flex justify-between items-center p-3 rounded-2xl text-sm transition-colors ${
+                  className={`flex justify-between items-center p-4 rounded-2xl shadow-sm text-sm transition-colors ${
                     a.state === "checked_in"
-                      ? "bg-success/5 border-success/40"
-                      : "bg-base-100 border-base-200"
+                      ? "bg-success/5"
+                      : "bg-base-100"
                   }`}
                 >
                   <div>

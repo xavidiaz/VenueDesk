@@ -89,3 +89,17 @@ Record every decision that changes intent, approves a plan, or resolves an ambig
 - **Decision:** Fire when all 4 fields (stage, day, start, end) have values, debounced 500ms.
 - **Rejected alternatives:** On blur (misses changes), on submit only (too late for feedback).
 - **Affects:** FR-029, AC-025.
+
+## D-011 – VB-14 auto-play replaces manual Mark Played
+- **Date:** 2026-12-29
+- **Decided by:** Javier (product owner)
+- **Context:** VB-14 introduced auto-play: confirmed bookings past their end time display as "Played" automatically. The manual "Mark Played" action button was removed. Spec AC-013 still referenced it.
+- **Decision:** No manual "Mark Played" button. Auto-play handles the transition. Update spec AC-013 and FR-014.
+- **Affects:** AC-013, FR-014, T-006.
+
+## D-012 – Default filter tab changed to "Today" (VB-5)
+- **Date:** 2026-12-29
+- **Decided by:** Javier (product owner)
+- **Context:** VB-5 AC-1 changed the default filter tab from "Coming up" (index 2) to "Today" (index 1). Spec BP-005 was stale.
+- **Decision:** Default tab is "Today". Update BP-005.
+- **Affects:** BP-005, T-005.

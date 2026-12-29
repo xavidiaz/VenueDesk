@@ -54,8 +54,8 @@ export default function EventNew() {
     <div>
       {/* Title comes from top app bar */}
 
-      <div className="card bg-base-100 rounded-2xl shadow-sm max-w-lg">
-        <div className="card-body p-5 gap-4">
+      <div className="card bg-base-100 rounded-2xl shadow-sm">
+        <div className="card-body p-6 gap-4">
           <Field label="Event name *">
             <input
               value={name}
