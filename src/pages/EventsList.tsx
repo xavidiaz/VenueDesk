@@ -4,6 +4,7 @@ import { list } from "../api/client.ts";
 import type { FilterCondition } from "../api/client.ts";
 import type { VenueEvent } from "../api/types.ts";
 import { Empty, Fab, FilterTabs, StatusBadge } from "../components/ui.tsx";
+import { useRefreshOnFocus } from "../hooks/useRefreshOnFocus.ts";
 import { formatDatetime } from "../utils/time.ts";
 
 const filters: { label: string; conditions: FilterCondition[] }[] = [
@@ -24,14 +25,21 @@ export default function EventsList() {
   const nav = useNavigate();
   const [events, setEvents] = useState<VenueEvent[]>([]);
   const [active, setActive] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const { markFetchComplete } = useRefreshOnFocus({
+    onRefresh: () => setRefreshKey((k) => k + 1),
+  });
 
   useEffect(() => {
     const f = filters[active];
     list<VenueEvent>("events_event", {
       filter: f.conditions.length ? f.conditions : undefined,
       order: [{ field: "starts_at", dir: "desc" }],
-    }).then(setEvents);
-  }, [active]);
+    })
+      .then(setEvents)
+      .finally(markFetchComplete);
+  }, [active, refreshKey]);
 
   return (
     <div>

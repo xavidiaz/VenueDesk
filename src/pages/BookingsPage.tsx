@@ -6,6 +6,7 @@ import type { Booking, Stage } from "../api/types";
 import { rangesOverlap } from "../hooks/useOverlapCheck";
 import { usePendingAction } from "../hooks/usePendingAction";
 import { usePullToRefresh } from "../hooks/usePullToRefresh";
+import { useRefreshOnFocus } from "../hooks/useRefreshOnFocus";
 import BookingDetailPanel from "../components/BookingDetailPanel";
 import BookingForm from "../components/BookingForm";
 import { SidePanel } from "../components/SidePanel";
@@ -81,6 +82,15 @@ export default function BookingsPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [total, setTotal] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
+  const isFocusRefetchRef = useRef(false);
+
+  // UX-11: auto-refresh on focus (D-UX11-002: no undo commit)
+  const { markFetchComplete } = useRefreshOnFocus({
+    onRefresh: () => {
+      isFocusRefetchRef.current = true;
+      setRefreshKey((k) => k + 1);
+    },
+  });
 
   // Build filter conditions from current state
   const buildConditions = useCallback((): FilterCondition[] => {
@@ -98,9 +108,15 @@ export default function BookingsPage() {
 
   // Initial fetch (reset on filter change)
   useEffect(() => {
-    setLoading(true);
+    const isFocusRefetch = isFocusRefetchRef.current;
+    isFocusRefetchRef.current = false;
+
+    // AC-003: keep existing items visible during focus-refetch
+    if (!isFocusRefetch) {
+      setLoading(true);
+      setBookings([]);
+    }
     setError("");
-    setBookings([]);
     setCursor(null);
     const conditions = buildConditions();
     search<Booking>("venue_bookings_booking", {
@@ -117,7 +133,10 @@ export default function BookingsPage() {
         setTotal(result.total);
       })
       .catch(() => setError("Failed to load bookings."))
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setLoading(false);
+        markFetchComplete();
+      });
   }, [activeTab, stageFilter, searchText, refreshKey, buildConditions]);
 
   // Load more (infinite scroll)
