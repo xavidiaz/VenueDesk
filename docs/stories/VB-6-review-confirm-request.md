@@ -17,7 +17,7 @@
 3. The detail view for a `requested` booking shows a primary "Confirm" button and a danger "Cancel" button, per §4.3.
 4. If other non-cancelled bookings overlap the same `(stage_id, day)` time range, an inline warning is shown on the detail view: "Overlaps with [performer_name] at [HH:MM–HH:MM]". This is a client-side hint; the server `no_double_booking` rule remains authoritative.
 5. Clicking "Confirm" calls `runAction("venue_bookings_booking", "confirm", id)`. On success the state badge updates to `confirmed`.
-6. Clicking "Cancel" shows the confirm dialog "Cancel this booking? It can no longer be changed afterwards." per §4.3. On confirmation, calls `runAction("venue_bookings_booking", "cancel_requested", id)`. On success the state badge updates to `cancelled`.
+6. ~~Clicking "Cancel" shows the confirm dialog~~ **Updated:** Cancel actions go through the 3-second undo snackbar (VB-15, D-004) instead of a confirm dialog. The undo snackbar provides a safer UX — the user can reverse the action within 3 seconds. Calls `runAction("venue_bookings_booking", "cancel_requested", id)`. On commit the state badge updates to `cancelled`.
 7. On action error, the server error message is displayed to the booker.
 
 ## Affected screens

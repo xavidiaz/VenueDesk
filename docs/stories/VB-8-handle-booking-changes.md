@@ -17,8 +17,7 @@
 3. Editing a `requested` booking does not change its state — it remains `requested` after a successful update.
 4. If the booker changes `stage_id`, `day`, `start_minute`, or `end_minute` to values that would overlap an existing non-cancelled booking, the server returns the `no_double_booking` error, which is displayed on the form.
 5. The `ends_after_start` client-side hint (VB-1) applies during edit, showing the inline error when `end_minute <= start_minute`.
-6. Cancelling a `confirmed` booking uses the `cancel_confirmed` action with its confirm dialog per §4.3. Cancelling a `requested` booking uses `cancel_requested`.
-7. After cancellation, the detail view shows the `cancelled` state badge, and the "Edit" and cancel buttons are hidden (immutability guard).
+6. ~~Cancelling uses confirm dialog~~ **Updated:** Cancel actions go through the 3-second undo snackbar (VB-15, D-004) instead of a confirm dialog. `cancel_confirmed` for confirmed bookings, `cancel_requested` for requested bookings. The undo snackbar allows reversal within 3 seconds.
 
 ## Affected screens
 
