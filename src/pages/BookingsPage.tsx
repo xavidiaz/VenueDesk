@@ -17,6 +17,7 @@ import {
   ErrorRetry,
   Fab,
   FilterTabs,
+  LinearProgress,
   SkeletonList,
   StatusBadge,
 } from "../components/ui";
@@ -82,6 +83,7 @@ export default function BookingsPage() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [total, setTotal] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [confirmedId, setConfirmedId] = useState<string | null>(null);
   const isFocusRefetchRef = useRef(false);
 
   // UX-11: auto-refresh on focus (D-UX11-002: no undo commit)
@@ -260,7 +262,13 @@ export default function BookingsPage() {
 
   // VB-15: undo snackbar wiring
   const { pending, error: pendingError, startAction, undo, commitNow } = usePendingAction({
-    onCommitted: () => setRefreshKey((k) => k + 1),
+    onCommitted: ({ bookingId, action }) => {
+      setRefreshKey((k) => k + 1);
+      if (action === "confirm") {
+        setConfirmedId(bookingId);
+        setTimeout(() => setConfirmedId(null), 600);
+      }
+    },
   });
 
   // VB-15 EC-003: commit on navigate-away (unmount)
@@ -387,7 +395,10 @@ export default function BookingsPage() {
 
         {/* Content area: loading → error → empty → list */}
         {loading ? (
-          <SkeletonList />
+          <>
+            <LinearProgress />
+            <SkeletonList />
+          </>
         ) : error ? (
           <ErrorRetry message={error} onRetry={() => setRefreshKey((k) => k + 1)} />
         ) : bookings.length === 0 ? (
@@ -423,16 +434,17 @@ export default function BookingsPage() {
                         leftLabel={sw.leftLabel}
                         isPending={pending?.bookingId === b.id}
                         fireAndForget
-                        className="card card-side bg-base-100 rounded-2xl shadow-sm cursor-pointer animate-card-enter"
+                        animationClass={confirmedId === b.id ? "animate-confirm-glow" : undefined}
+                        className="card card-side bg-base-100 rounded-3xl shadow-sm cursor-pointer animate-card-enter"
                       >
                         <div className="card-body p-4 flex-row items-center justify-between gap-4">
                           <div className="min-w-0">
                             <p className="text-base font-semibold truncate">{b.performer_name}</p>
-                            <p className="text-xs text-base-content/60 mt-0.5">
+                            <p className="text-xs text-base-content/60 mt-0.5 tabular-nums">
                               {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
                             </p>
                           </div>
-                          <StatusBadge label={BOOKING_STATE_LABELS[getDisplayState(b)]} tone={BOOKING_STATE_TONES[getDisplayState(b)]} />
+                          <StatusBadge label={BOOKING_STATE_LABELS[getDisplayState(b)]} tone={BOOKING_STATE_TONES[getDisplayState(b)]} animate={confirmedId === b.id ? "animate-badge-spring-morph" : undefined} />
                         </div>
                       </SwipeableCard>
                     );
@@ -456,17 +468,18 @@ export default function BookingsPage() {
                   leftLabel={sw.leftLabel}
                   isPending={pending?.bookingId === b.id}
                   fireAndForget
-                  className="card card-side bg-base-100 rounded-2xl shadow-sm cursor-pointer animate-card-enter"
+                  animationClass={confirmedId === b.id ? "animate-confirm-glow" : undefined}
+                  className="card card-side bg-base-100 rounded-3xl shadow-sm cursor-pointer animate-card-enter"
                 >
                   <div className="card-body p-4 flex-row items-center justify-between gap-4">
                     <div className="min-w-0">
                       <p className="text-base font-semibold truncate">{b.performer_name}</p>
-                      <p className="text-xs text-base-content/60 mt-0.5">
+                      <p className="text-xs text-base-content/60 mt-0.5 tabular-nums">
                         {stageMap.get(b.stage_id) ?? "—"} · {formatDate(b.day)} ·{" "}
                         {minutesToTime(b.start_minute)}–{minutesToTime(b.end_minute)}
                       </p>
                     </div>
-                    <StatusBadge label={BOOKING_STATE_LABELS[getDisplayState(b)]} tone={BOOKING_STATE_TONES[getDisplayState(b)]} />
+                    <StatusBadge label={BOOKING_STATE_LABELS[getDisplayState(b)]} tone={BOOKING_STATE_TONES[getDisplayState(b)]} animate={confirmedId === b.id ? "animate-badge-spring-morph" : undefined} />
                   </div>
                 </SwipeableCard>
               );

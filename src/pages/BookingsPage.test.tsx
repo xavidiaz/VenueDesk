@@ -60,7 +60,7 @@ vi.mock("../components/SidePanel", () => ({
 }));
 
 vi.mock("../components/SwipeableCard", () => ({
-  default: ({ children, onClick, onSwipeRight, onSwipeLeft, rightLabel, leftLabel, isPending, "data-testid": testId, className }: {
+  default: ({ children, onClick, onSwipeRight, onSwipeLeft, rightLabel, leftLabel, isPending, animationClass, "data-testid": testId, className }: {
     children: React.ReactNode;
     onClick?: () => void;
     onSwipeRight?: () => Promise<void>;
@@ -68,10 +68,11 @@ vi.mock("../components/SwipeableCard", () => ({
     rightLabel?: string;
     leftLabel?: string;
     isPending?: boolean;
+    animationClass?: string;
     "data-testid"?: string;
     className?: string;
   }) => (
-    <div data-testid={testId} className={className} onClick={onClick} data-pending={isPending ? "true" : undefined}>
+    <div data-testid={testId} className={`${className ?? ""} ${animationClass ?? ""}`.trim()} onClick={onClick} data-pending={isPending ? "true" : undefined}>
       {children}
       {onSwipeRight && <button data-testid={`${testId}-swipe-right`} onClick={() => onSwipeRight()}>{rightLabel}</button>}
       {onSwipeLeft && <button data-testid={`${testId}-swipe-left`} onClick={() => onSwipeLeft()}>{leftLabel}</button>}
@@ -509,6 +510,29 @@ describe("BookingsPage", () => {
     expect(screen.getByTestId("skeleton-list")).toBeInTheDocument();
   });
 
+  // VB-11 AC-004: linear progress visible during loading
+  it("shows linear progress bar during loading", () => {
+    mockedSearch.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    expect(screen.getByTestId("linear-progress")).toBeInTheDocument();
+  });
+
+  // VB-11 AC-005: linear progress removed after loading completes
+  it("removes linear progress bar after loading completes", async () => {
+    renderPage();
+    await waitFor(() => {
+      expect(screen.queryByTestId("linear-progress")).not.toBeInTheDocument();
+    });
+  });
+
+  // VB-11 AC-006: skeleton list still visible during loading
+  it("shows skeleton list alongside linear progress during loading", () => {
+    mockedSearch.mockReturnValue(new Promise(() => {}));
+    renderPage();
+    expect(screen.getByTestId("linear-progress")).toBeInTheDocument();
+    expect(screen.getByTestId("skeleton-list")).toBeInTheDocument();
+  });
+
   // VB-10 AC-9: error state with retry button
   it("shows error with retry button when fetch fails", async () => {
     mockedSearch.mockRejectedValue(new Error("Network error"));
@@ -933,5 +957,111 @@ describe("BookingsPage", () => {
       await act(async () => { fireVisibilityChange("visible"); });
       expect(mockedSearch.mock.calls.length).toBe(callsAfterInitial + 1);
     });
+  });
+
+  // AC-003: time-range text uses tabular-nums
+  it("AC-003: time range text has tabular-nums", async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getByText(/Alpha/)).toBeInTheDocument());
+    // Find time-range elements (they contain the en-dash between start–end)
+    const timeElements = screen.getAllByText(/\d+:\d+–\d+:\d+/);
+    expect(timeElements.length).toBeGreaterThan(0);
+    for (const el of timeElements) {
+      expect(el).toHaveClass("tabular-nums");
+    }
+  });
+
+  it("AC-001: booking cards render with rounded-3xl", async () => {
+    renderPage();
+    await waitFor(() => expect(screen.getAllByTestId(/^booking-card-/).length).toBeGreaterThan(0));
+    // Use exact testid pattern to avoid matching swipe buttons (booking-card-b1-swipe-right etc.)
+    const cards = screen.getAllByTestId(/^booking-card-[^-]+$/);
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      expect(card).toHaveClass("rounded-3xl");
+    }
+  });
+
+  it("AC-002: swipe-card-wrapper border-radius matches rounded-3xl (24px)", () => {
+    const fs = require("fs");
+    const css = fs.readFileSync("src/index.css", "utf8");
+    const match = css.match(/\.swipe-card-wrapper\s*\{[^}]*border-radius:\s*([^;]+)/);
+    expect(match).not.toBeNull();
+    expect(match![1].trim()).toBe("1.5rem");
+  });
+
+  // ── Gap 4: Hero moment on Confirm ──
+
+  it("AC-007: confirm success applies confirm-glow to card", async () => {
+    vi.useFakeTimers();
+    mockedRunAction.mockResolvedValue(undefined as never);
+    renderPage();
+    await vi.waitFor(() => expect(screen.getByText(/Alpha/)).toBeInTheDocument());
+
+    // Swipe right on requested booking (b1) to trigger confirm
+    const swipeBtn = screen.getByTestId("booking-card-b1-swipe-right");
+    fireEvent.click(swipeBtn);
+
+    // Advance past undo delay to commit
+    await vi.advanceTimersByTimeAsync(3100);
+
+    // After commit succeeds, confirmedId should be set → card gets animation class
+    await vi.waitFor(() => {
+      const card = screen.getByTestId("booking-card-b1");
+      expect(card.className).toContain("animate-confirm-glow");
+    });
+
+    vi.useRealTimers();
+  });
+
+  it("AC-008: confirm success applies badge-spring-morph to badge", async () => {
+    vi.useFakeTimers();
+    mockedRunAction.mockResolvedValue(undefined as never);
+    renderPage();
+    await vi.waitFor(() => expect(screen.getByText(/Alpha/)).toBeInTheDocument());
+
+    const swipeBtn = screen.getByTestId("booking-card-b1-swipe-right");
+    fireEvent.click(swipeBtn);
+    await vi.advanceTimersByTimeAsync(3100);
+
+    await vi.waitFor(() => {
+      const card = screen.getByTestId("booking-card-b1");
+      const badge = card.querySelector(".animate-badge-spring-morph");
+      expect(badge).not.toBeNull();
+    });
+
+    vi.useRealTimers();
+  });
+
+  it("AC-009: confirm failure does not apply animation", async () => {
+    vi.useFakeTimers();
+    mockedRunAction.mockRejectedValue(new Error("API error"));
+    renderPage();
+    await vi.waitFor(() => expect(screen.getByText(/Alpha/)).toBeInTheDocument());
+
+    const swipeBtn = screen.getByTestId("booking-card-b1-swipe-right");
+    fireEvent.click(swipeBtn);
+    await vi.advanceTimersByTimeAsync(3100);
+
+    // Wait for error to surface
+    await vi.advanceTimersByTimeAsync(100);
+
+    const card = screen.getByTestId("booking-card-b1");
+    expect(card.className).not.toContain("animate-confirm-glow");
+
+    vi.useRealTimers();
+  });
+
+  it("AC-010: confirm-glow duration ≤ 600ms", () => {
+    const fs = require("fs");
+    const css = fs.readFileSync("src/index.css", "utf8");
+    const glowMatch = css.match(/\.animate-confirm-glow\s*\{[^}]*animation:\s*confirm-glow\s+([\d.]+)s/);
+    expect(glowMatch).not.toBeNull();
+    const glowDuration = parseFloat(glowMatch![1]) * 1000;
+    expect(glowDuration).toBeLessThanOrEqual(600);
+    const springMatch = css.match(/\.animate-badge-spring-morph\s*\{[^}]*animation:\s*badge-spring-morph\s+([\d.]+)s/);
+    expect(springMatch).not.toBeNull();
+    const springDuration = parseFloat(springMatch![1]) * 1000;
+    expect(springDuration).toBeLessThanOrEqual(600);
   });
 });

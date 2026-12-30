@@ -11,6 +11,7 @@ interface SwipeableCardProps {
   className?: string;
   isPending?: boolean;
   fireAndForget?: boolean;
+  animationClass?: string;
   "data-testid"?: string;
 }
 
@@ -24,6 +25,7 @@ export default function SwipeableCard({
   className = "",
   isPending = false,
   fireAndForget = false,
+  animationClass,
   ...rest
 }: SwipeableCardProps) {
   const swipe = useSwipeAction({
@@ -66,7 +68,7 @@ export default function SwipeableCard({
       )}
 
       <div
-        className={`${className} ${swipe.swiping ? "" : "swipe-card-spring"} ${swipe.busy || isPending ? "opacity-50" : ""} ${isPending ? "pointer-events-none" : ""}`}
+        className={`${className} ${animationClass ?? ""} ${swipe.swiping ? "" : "swipe-card-spring"} ${swipe.busy || isPending ? "opacity-50" : ""} ${isPending ? "pointer-events-none" : ""}`}
         style={{
           transform: `translateX(${swipe.offset}px)`,
           touchAction: "pan-y",

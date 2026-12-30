@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ActionButton } from "./ui";
+import { ActionButton, LinearProgress } from "./ui";
 
 describe("ActionButton", () => {
   // AC-1 / FR-002 / FR-003: spinner shown and button disabled when loading
@@ -53,5 +53,16 @@ describe("ActionButton", () => {
     const button = screen.getByRole("button", { name: /Save/ });
     expect(button).toBeDisabled();
     expect(button.querySelector(".loading-spinner")).toBeInTheDocument();
+  });
+});
+
+describe("LinearProgress", () => {
+  // VB-11 AC-004: renders an indeterminate progress bar
+  it("renders with progressbar role and animated bar", () => {
+    render(<LinearProgress />);
+    const bar = screen.getByRole("progressbar");
+    expect(bar).toBeInTheDocument();
+    expect(bar).toHaveAttribute("data-testid", "linear-progress");
+    expect(bar.querySelector(".linear-progress-bar")).toBeInTheDocument();
   });
 });

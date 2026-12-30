@@ -12,7 +12,7 @@ export interface PendingAction {
 
 export interface UsePendingActionOptions {
   /** Called after a successful commit (e.g. to refresh the list). */
-  onCommitted?: () => void;
+  onCommitted?: (committed: { bookingId: string; action: string }) => void;
   /** Timer delay in ms. Default 3000. Injectable for tests (NFR-001). */
   delay?: number;
 }
@@ -63,7 +63,8 @@ export function usePendingAction(
 
   const doCommit = useCallback(() => {
     const fn = commitFnRef.current;
-    if (!fn) return Promise.resolve();
+    const snap = pendingRef.current;
+    if (!fn || !snap) return Promise.resolve();
 
     commitFnRef.current = null;
     clearTimer();
@@ -73,7 +74,7 @@ export function usePendingAction(
       try {
         await fn();
         setError(null);
-        onCommittedRef.current?.();
+        onCommittedRef.current?.({ bookingId: snap.bookingId, action: snap.action });
       } catch (e: unknown) {
         const msg =
           e instanceof Error ? e.message : "Action failed";

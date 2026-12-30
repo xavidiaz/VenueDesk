@@ -16,13 +16,15 @@ const toneClass: Record<string, string> = {
 export function StatusBadge({
   label,
   tone = "neutral",
+  animate,
 }: {
   label: string;
   tone?: string;
+  animate?: string;
 }) {
   const cls = toneClass[tone] ?? "bg-base-200 text-base-content/60";
   return (
-    <span className="animate-badge-bounce">
+    <span className={animate ?? "animate-badge-bounce"}>
       <span className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold capitalize rounded-full ${cls}`}>
         {label}
       </span>
@@ -221,6 +223,20 @@ export function Field({
       </div>
       {children}
     </label>
+  );
+}
+
+/* ── Linear progress (M3 indeterminate) ────────────────────────────────── */
+
+export function LinearProgress() {
+  return (
+    <div
+      className="progress h-1 w-full bg-base-200 overflow-hidden"
+      role="progressbar"
+      data-testid="linear-progress"
+    >
+      <div className="linear-progress-bar h-full bg-primary" />
+    </div>
   );
 }
 
