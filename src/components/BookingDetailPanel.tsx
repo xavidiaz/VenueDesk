@@ -99,13 +99,14 @@ export default function BookingDetailPanel({
       <div className="flex flex-wrap gap-2">
         {booking.state === "requested" && (
           <>
-            <ActionButton onClick={() => act("confirm")} disabled={busy}>
+            <ActionButton onClick={() => act("confirm")} disabled={busy} loading={busy}>
               Confirm
             </ActionButton>
             <ActionButton
               onClick={() => act("cancel_requested")}
               variant="danger"
               disabled={busy}
+              loading={busy}
             >
               Cancel
             </ActionButton>
@@ -117,28 +118,29 @@ export default function BookingDetailPanel({
               onClick={() => act("cancel_confirmed")}
               variant="danger"
               disabled={busy}
+              loading={busy}
             >
               Cancel
             </ActionButton>
           </>
         )}
         {ds === "auto_played" && (
-          <ActionButton onClick={() => act("no_show")} disabled={busy}>
+          <ActionButton onClick={() => act("no_show")} disabled={busy} loading={busy}>
             Mark No-show
           </ActionButton>
         )}
         {ds === "no_show" && (
-          <ActionButton onClick={() => act("undo_no_show")} disabled={busy}>
+          <ActionButton onClick={() => act("undo_no_show")} disabled={busy} loading={busy}>
             Undo No-show
           </ActionButton>
         )}
         {ds === "played" && (
-          <ActionButton onClick={() => act("undo_played")} disabled={busy}>
+          <ActionButton onClick={() => act("undo_played")} disabled={busy} loading={busy}>
             Undo Played
           </ActionButton>
         )}
         {ds === "cancelled" && (
-          <ActionButton onClick={() => act("undo_cancel")} disabled={busy}>
+          <ActionButton onClick={() => act("undo_cancel")} disabled={busy} loading={busy}>
             Undo Cancel
           </ActionButton>
         )}

@@ -37,12 +37,14 @@ export function ActionButton({
   onClick,
   variant = "primary",
   disabled,
+  loading,
   size = "md",
 }: {
   children: ReactNode;
   onClick?: () => void;
   variant?: "primary" | "danger" | "secondary";
   disabled?: boolean;
+  loading?: boolean;
   size?: "sm" | "md";
 }) {
   const variantCls = {
@@ -51,12 +53,14 @@ export function ActionButton({
     secondary: "btn-ghost",
   }[variant];
   const sizeCls = size === "sm" ? "btn-sm" : "";
+  const spinnerSize = size === "sm" ? "loading-xs" : "loading-sm";
   return (
     <button
       onClick={onClick}
-      disabled={disabled}
+      disabled={disabled || loading}
       className={`btn ${variantCls} ${sizeCls}`}
     >
+      {loading && <span className={`loading loading-spinner ${spinnerSize}`} />}
       {children}
     </button>
   );

@@ -327,4 +327,70 @@ describe("BookingDetailPanel", () => {
     expect(screen.getByText("Undo Cancel")).toBeInTheDocument();
     expect(screen.queryByText("Cancel")).not.toBeInTheDocument();
   });
+
+  // ── VB-10: Action button loading indicator ──────────────────────────
+
+  // VB-10 AC-1: spinner on action buttons during async action
+  it("shows spinner on action buttons during async action", async () => {
+    const { promise, resolve: resolveAction } = Promise.withResolvers<unknown>();
+    mockedRunAction.mockReturnValueOnce(promise);
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "requested" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+    fireEvent.click(screen.getByText("Confirm"));
+    // While action is in-flight, spinners should be present on action buttons
+    await waitFor(() => {
+      const confirmBtn = screen.getByText("Confirm").closest("button")!;
+      expect(confirmBtn.querySelector(".loading-spinner")).toBeInTheDocument();
+      expect(confirmBtn).toBeDisabled();
+    });
+    resolveAction({});
+  });
+
+  // VB-10 AC-2: spinner removed after action completes
+  it("removes spinner after action completes", async () => {
+    mockedRunAction.mockResolvedValueOnce({});
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "requested" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+    fireEvent.click(screen.getByText("Confirm"));
+    await waitFor(() => {
+      const confirmBtn = screen.getByText("Confirm").closest("button")!;
+      expect(confirmBtn.querySelector(".loading-spinner")).not.toBeInTheDocument();
+    });
+  });
+
+  // VB-10 FR-005 / EC-003: Edit button does not show spinner
+  it("Edit button does not show spinner", async () => {
+    const { promise, resolve: resolveAction } = Promise.withResolvers<unknown>();
+    mockedRunAction.mockReturnValueOnce(promise);
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "requested" })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+    fireEvent.click(screen.getByText("Confirm"));
+    await waitFor(() => {
+      const confirmBtn = screen.getByText("Confirm").closest("button")!;
+      expect(confirmBtn.querySelector(".loading-spinner")).toBeInTheDocument();
+    });
+    // Edit button should NOT have a spinner
+    const editBtn = screen.getByText("Edit").closest("button")!;
+    expect(editBtn.querySelector(".loading-spinner")).not.toBeInTheDocument();
+    expect(editBtn).toBeEnabled();
+    resolveAction({});
+  });
 });
