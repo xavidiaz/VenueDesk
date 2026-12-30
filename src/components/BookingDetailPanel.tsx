@@ -132,6 +132,16 @@ export default function BookingDetailPanel({
             Undo No-show
           </ActionButton>
         )}
+        {ds === "played" && (
+          <ActionButton onClick={() => act("undo_played")} disabled={busy}>
+            Undo Played
+          </ActionButton>
+        )}
+        {ds === "cancelled" && (
+          <ActionButton onClick={() => act("undo_cancel")} disabled={busy}>
+            Undo Cancel
+          </ActionButton>
+        )}
         {editable && (
           <ActionButton onClick={onEdit} variant="secondary">
             Edit

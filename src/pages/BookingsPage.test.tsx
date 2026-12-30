@@ -788,5 +788,56 @@ describe("BookingsPage", () => {
       // Card should no longer be pending
       expect(screen.getByTestId("booking-card-b1")).not.toHaveAttribute("data-pending");
     });
+
+    // VB-14 AC-007: played swipe right calls undo_played
+    it("AC-007: played booking swipe right shows Undo snackbar for undo_played", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      setupWithBookings([
+        makeBooking({ id: "pl1", performer_name: "P6", state: "played" as Booking["state"] }),
+      ]);
+      renderPage();
+      await waitFor(() => expect(screen.getByText("P6")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-pl1-swipe-right"));
+      });
+      expect(screen.getByText("Undo P6")).toBeInTheDocument();
+      expect(mockedRunAction).not.toHaveBeenCalled();
+
+      await act(async () => { vi.advanceTimersByTime(3000); });
+      expect(mockedRunAction).toHaveBeenCalledWith("venue_bookings_booking", "undo_played", "pl1");
+    });
+
+    // VB-14 AC-010: cancelled swipe right calls undo_cancel
+    it("AC-010: cancelled booking swipe right shows Undo snackbar for undo_cancel", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      setupWithBookings([
+        makeBooking({ id: "cx1", performer_name: "P7", state: "cancelled" as Booking["state"] }),
+      ]);
+      renderPage();
+      await waitFor(() => expect(screen.getByText("P7")).toBeInTheDocument());
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("booking-card-cx1-swipe-right"));
+      });
+      expect(screen.getByText("Undo P7")).toBeInTheDocument();
+      expect(mockedRunAction).not.toHaveBeenCalled();
+
+      await act(async () => { vi.advanceTimersByTime(3000); });
+      expect(mockedRunAction).toHaveBeenCalledWith("venue_bookings_booking", "undo_cancel", "cx1");
+    });
+
+    // VB-14 AC-013: played and cancelled have no swipe left
+    it("AC-013: played and cancelled bookings have no swipe-left action", async () => {
+      setupWithBookings([
+        makeBooking({ id: "pl2", performer_name: "P8", state: "played" as Booking["state"] }),
+        makeBooking({ id: "cx2", performer_name: "P9", state: "cancelled" as Booking["state"] }),
+      ]);
+      renderPage();
+      await waitFor(() => expect(screen.getByText("P8")).toBeInTheDocument());
+
+      expect(screen.queryByTestId("booking-card-pl2-swipe-left")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("booking-card-cx2-swipe-left")).not.toBeInTheDocument();
+    });
   });
 });

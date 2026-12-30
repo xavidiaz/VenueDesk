@@ -4,8 +4,8 @@ Plan: [plan.md](plan.md) · Statuses: Todo → Done (agent) → Verified (eviden
 
 | ID | Outcome | Spec IDs | Depends on | Verification | Status | Evidence |
 |---|---|---|---|---|---|---|
-| T-001 | `undo_played` and `undo_cancel` actions available via swipe and detail panel | AC-007, AC-008, AC-009, AC-010, AC-011, AC-012, AC-013 | – | `pnpm test` | Todo | |
-| T-002 | Full verification pass: all ACs confirmed | AC-001–AC-014 | T-001 | `pnpm test` + manual review | Todo | |
+| T-001 | `undo_played` and `undo_cancel` actions available via swipe and detail panel | AC-007, AC-008, AC-009, AC-010, AC-011, AC-012, AC-013 | – | `pnpm vitest run` | Verified | 134 tests pass, audit PASS on all 7 ACs |
+| T-002 | Full verification pass: all ACs confirmed | AC-001–AC-014 | T-001 | `pnpm test` + manual review | Verified | Auditor confirmed AC-001–014 all PASS; `mark_played` absent from src/ |
 
 ## Task details
 

@@ -259,7 +259,9 @@ export default function BookingsPage() {
       ds === "requested" ? { action: "confirm", label: "Confirm" }
         : ds === "auto_played" ? { action: "no_show", label: "No-show" }
           : ds === "no_show" ? { action: "undo_no_show", label: "Undo" }
-            : undefined;
+            : ds === "played" ? { action: "undo_played", label: "Undo" }
+              : ds === "cancelled" ? { action: "undo_cancel", label: "Undo" }
+                : undefined;
 
     const leftDef: ActionDef =
       ds === "requested" ? { action: "cancel_requested", label: "Cancel" }

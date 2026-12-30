@@ -296,4 +296,35 @@ describe("BookingDetailPanel", () => {
     expect(screen.getByText("Undo No-show")).toBeInTheDocument();
     expect(screen.queryByText("Cancel")).not.toBeInTheDocument();
   });
+
+  // VB-14 AC-008: played booking shows Undo Played button
+  it("shows Undo Played button for played booking", () => {
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "played" as Booking["state"] })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+
+    expect(screen.getByText("Undo Played")).toBeInTheDocument();
+    expect(screen.queryByText("Cancel")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mark Played")).not.toBeInTheDocument();
+  });
+
+  // VB-14 AC-011: cancelled booking shows Undo Cancel button
+  it("shows Undo Cancel button for cancelled booking", () => {
+    render(
+      <BookingDetailPanel
+        booking={makeBooking({ state: "cancelled" as Booking["state"] })}
+        stageName="Main Stage"
+        onStateChanged={noop}
+        onEdit={noop}
+      />,
+    );
+
+    expect(screen.getByText("Undo Cancel")).toBeInTheDocument();
+    expect(screen.queryByText("Cancel")).not.toBeInTheDocument();
+  });
 });
