@@ -23,9 +23,9 @@ The main screen. Manage venue bookings with a mobile-first touch UI:
   | Requested | Confirm | Cancel |
   | Confirmed | — | Cancel |
   | Played (auto) | No-show | — |
+  | Played (manual) | Undo | — |
   | No-show | Undo | — |
-
-  Planned (VB-14): undo on played (manual) and cancelled bookings.
+  | Cancelled | Undo | — |
 
 - **Undo snackbar:** every swipe action waits 3 seconds before committing — tap "Undo" to reverse it.
 - **Detail panel:** tap a card to see full details, edit, or run actions via buttons.
