@@ -63,6 +63,7 @@ Stories organised by category. Each story has its own file with acceptance crite
 | UX-6 | [Empty states with CTAs](UX-6-empty-states-cta.md) | low | [#19](https://github.com/xavidiaz/VenueDesk/issues/19) |
 | UX-7 | [Empty-select guards on create forms](UX-7-empty-select-guards.md) | low | [#20](https://github.com/xavidiaz/VenueDesk/issues/20) |
 | UX-9 | [Pagination on list pages](UX-9-pagination.md) | low | [#22](https://github.com/xavidiaz/VenueDesk/issues/22) |
+| UX-11 | [Auto-refresh booking list on focus](UX-11-auto-refresh.md) | low | [#44](https://github.com/xavidiaz/VenueDesk/issues/44) |
 | UX-10 | [Handle denied (masked) fields](UX-10-denied-fields.md) | medium | [#24](https://github.com/xavidiaz/VenueDesk/issues/24) |
 
 ## Accessibility stories

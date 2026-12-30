@@ -1,3 +1,5 @@
+> **⚠️ Superseded by [VB-14](VB-14-auto-played-no-show.md)** (2026-12-30): Auto-played replaces manual "Mark played" — confirmed bookings past their end time automatically display as "Played" in the UI without any user action. The `mark_played` quick-action is no longer surfaced in VenueDesk.
+
 # VB-7: Day-of check-off
 
 - **Module:** Venue Bookings (`venue_bookings`)
